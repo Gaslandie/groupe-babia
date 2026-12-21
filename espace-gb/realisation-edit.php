@@ -23,8 +23,8 @@ if (!$id) {
 if (database_is_configured()) {
     try {
         $item = find_realisation((int) $id);
-    } catch (Throwable $exception) {
-        $databaseError = $exception->getMessage();
+    } catch (Throwable) {
+        $databaseError = admin_database_error();
     }
 }
 
@@ -74,8 +74,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 update_realisation((int) $id, $validation['data']);
                 header('Location: realisations.php?updated=1');
                 exit;
-            } catch (Throwable $exception) {
-                $databaseError = $exception->getMessage();
+            } catch (Throwable) {
+                $databaseError = admin_database_error();
             }
         }
     }

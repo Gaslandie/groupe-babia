@@ -15,20 +15,29 @@ $requestedStatus = isset($_GET['status']) ? (string) $_GET['status'] : null;
 $statusFilter = $requestedStatus !== null && array_key_exists($requestedStatus, $statuses) ? $requestedStatus : null;
 $purged = 0;
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    admin_require_valid_post();
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && database_is_configured()) {
-    $id = (int) ($_POST['id'] ?? 0);
-    $action = (string) ($_POST['action'] ?? 'status');
+    $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $action = $_POST['action'] ?? '';
+    $status = $_POST['status'] ?? '';
+    if (!$id || !in_array($action, ['archive', 'status'], true)
+        || ($action === 'status' && (!is_string($status) || !isset($statuses[$status])))) {
+        http_response_code(400);
+        exit('Demande invalide.');
+    }
     try {
         if ($action === 'archive') {
             archive_contact_message($id);
         } else {
-            $status = (string) ($_POST['status'] ?? '');
             update_contact_message_status($id, $status);
         }
         header('Location: messages.php?updated=1');
         exit;
-    } catch (Throwable $exception) {
-        $databaseError = $exception->getMessage();
+    } catch (Throwable) {
+        $databaseError = admin_database_error();
     }
 }
 
@@ -36,8 +45,8 @@ if (database_is_configured()) {
     try {
         $purged = purge_old_archived_contact_messages(30);
         $items = list_contact_messages($statusFilter, 100);
-    } catch (Throwable $exception) {
-        $databaseError = $exception->getMessage();
+    } catch (Throwable) {
+        $databaseError = admin_database_error();
     }
 }
 
@@ -107,6 +116,7 @@ admin_shell_start('Messages');
                   <td><?= e((string) $item['created_at']) ?></td>
                   <td>
                     <form class="inline-form" method="post" action="messages.php">
+                      <?= admin_csrf_field() ?>
                       <input type="hidden" name="action" value="status">
                       <input type="hidden" name="id" value="<?= e((string) $item['id']) ?>">
                       <select name="status" aria-label="Statut du message">
@@ -118,12 +128,13 @@ admin_shell_start('Messages');
                     </form>
                     <?php if ((string) $item['status'] !== 'archived'): ?>
                       <form class="inline-form" method="post" action="messages.php">
+                        <?= admin_csrf_field() ?>
                         <input type="hidden" name="action" value="archive">
                         <input type="hidden" name="id" value="<?= e((string) $item['id']) ?>">
-                        <button class="button danger" type="submit" style="margin-top: 8px;">Supprimer</button>
+                        <button class="button danger" type="submit" style="margin-top: 8px;">Archiver</button>
                       </form>
                     <?php elseif (!empty($item['archived_at'])): ?>
-                      <div class="muted" style="margin-top: 8px;">Suppression définitive après 30 jours.</div>
+                      <div class="muted" style="margin-top: 8px;">Suppression à la première consultation de la liste après 30 jours d’archivage.</div>
                     <?php endif; ?>
                   </td>
                 </tr>

@@ -9,7 +9,7 @@
     <link rel="icon" href="../assets/images/favicon.png" sizes="32x32">
     <link rel="preload" href="../assets/fonts/Montserrat-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../assets/fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="../assets/css/styles.css?v=20261007-interface-produits">
+    <link rel="stylesheet" href="../assets/css/styles.css?v=20261221-contact">
     <link rel="canonical" href="https://www.groupebabia.com/en/">
     <link rel="alternate" hreflang="fr" href="https://www.groupebabia.com/">
     <link rel="alternate" hreflang="en" href="https://www.groupebabia.com/en/">
@@ -180,7 +180,7 @@
 
         <div class="activity-grid">
           <article class="activity-card">
-            <img src="../assets/images/agriculture-champ-client-20261006.webp" alt="Farmer in a crop field under a cloudy sky" width="765" height="1020" loading="lazy" decoding="async" style="object-position: center 40%;">
+            <img src="../assets/images/agriculture-champ-client-20261006.webp" srcset="../assets/images/agriculture-champ-client-20261006-480w.webp 480w, ../assets/images/agriculture-champ-client-20261006.webp 765w" sizes="auto, 100vw" alt="Farmer in a crop field under a cloudy sky" width="765" height="1020" loading="lazy" decoding="async" style="object-position: center 40%;">
             <div>
               <span>01</span>
               <h3>Agriculture</h3>
@@ -216,7 +216,7 @@
           </article>
 
           <article class="activity-card">
-            <img src="../assets/images/peche.webp" alt="Professional fishing activity" width="1400" height="933" loading="lazy" decoding="async">
+            <img src="../assets/images/peche.webp" srcset="../assets/images/peche-480w.webp 480w, ../assets/images/peche-768w.webp 768w, ../assets/images/peche.webp 1400w" sizes="auto, 100vw" alt="Professional fishing activity" width="1400" height="933" loading="lazy" decoding="async">
             <div>
               <span>04</span>
               <h3>Fishing &amp; seafood products</h3>
@@ -240,7 +240,7 @@
           </article>
 
           <article class="activity-card">
-            <img src="../assets/images/mines.webp" alt="Mining site in operation" width="1400" height="931" loading="lazy" decoding="async">
+            <img src="../assets/images/mines.webp" srcset="../assets/images/mines-480w.webp 480w, ../assets/images/mines-768w.webp 768w, ../assets/images/mines.webp 1400w" sizes="auto, 100vw" alt="Mining site in operation" width="1400" height="931" loading="lazy" decoding="async">
             <div>
               <span>06</span>
               <h3>Mining</h3>
@@ -252,7 +252,7 @@
           </article>
 
           <article class="activity-card">
-            <img src="../assets/images/logistique-port.webp" alt="Containers at port, import and export logistics" width="900" height="675" loading="lazy" decoding="async">
+            <img src="../assets/images/logistique-port.webp" srcset="../assets/images/logistique-port-480w.webp 480w, ../assets/images/logistique-port.webp 900w" sizes="auto, 100vw" alt="Containers at port, import and export logistics" width="900" height="675" loading="lazy" decoding="async">
             <div>
               <span>07</span>
               <h3>Import &amp; export</h3>
@@ -294,19 +294,19 @@
         <div class="export-media">
           <ul class="product-wall" aria-label="Import and export products">
             <li>
-              <img src="../assets/images/agro-cacao-20261006.webp" alt="Cocoa beans" width="1065" height="1280" loading="lazy" decoding="async">
+              <img src="../assets/images/agro-cacao-20261006.webp" srcset="../assets/images/agro-cacao-20261006-480w.webp 480w, ../assets/images/agro-cacao-20261006-768w.webp 768w, ../assets/images/agro-cacao-20261006.webp 1065w" sizes="auto, 100vw" alt="Cocoa beans" width="1065" height="1280" loading="lazy" decoding="async">
               <span><small>Export</small>Cocoa beans</span>
             </li>
             <li>
-              <img src="../assets/images/cafe.webp" alt="Coffee beans" width="765" height="573" loading="lazy" decoding="async">
+              <img src="../assets/images/cafe.webp" srcset="../assets/images/cafe-480w.webp 480w, ../assets/images/cafe.webp 765w" sizes="auto, 100vw" alt="Coffee beans" width="765" height="573" loading="lazy" decoding="async">
               <span><small>Export</small>Coffee beans</span>
             </li>
             <li>
-              <img src="../assets/images/agro-cajou.webp?v=20260918" alt="Cashew nuts" width="736" height="736" loading="lazy" decoding="async">
+              <img src="../assets/images/agro-cajou.webp?v=20260918" srcset="../assets/images/agro-cajou-480w.webp 480w, ../assets/images/agro-cajou.webp?v=20260918 736w" sizes="auto, 100vw" alt="Cashew nuts" width="736" height="736" loading="lazy" decoding="async">
               <span><small>Export</small>Cashew nuts</span>
             </li>
             <li>
-              <img src="../assets/images/sesame.webp" alt="Sesame seeds" width="765" height="573" loading="lazy" decoding="async">
+              <img src="../assets/images/sesame.webp" srcset="../assets/images/sesame-480w.webp 480w, ../assets/images/sesame.webp 765w" sizes="auto, 100vw" alt="Sesame seeds" width="765" height="573" loading="lazy" decoding="async">
               <span><small>Export</small>Sesame seeds</span>
             </li>
             <li>
@@ -318,31 +318,31 @@
               <span><small>Export</small>Honey</span>
             </li>
             <li>
-              <a href="catalog.php#hevea"><img src="../assets/images/hevea-cup-lump.webp" alt="Hevea / natural rubber" width="900" height="1110" loading="lazy" decoding="async"><span><small>Export</small>Hevea / natural rubber</span></a>
+              <a href="catalog.php#hevea"><img src="../assets/images/hevea-cup-lump.webp" srcset="../assets/images/hevea-cup-lump-480w.webp 480w, ../assets/images/hevea-cup-lump.webp 900w" sizes="auto, 100vw" alt="Hevea / natural rubber" width="900" height="1110" loading="lazy" decoding="async"><span><small>Export</small>Hevea / natural rubber</span></a>
             </li>
             <li>
-              <a href="catalog.php#cotton"><img src="../assets/images/cotton-field.webp" alt="Cotton" width="900" height="589" loading="lazy" decoding="async"><span><small>Export</small>Cotton</span></a>
+              <a href="catalog.php#cotton"><img src="../assets/images/cotton-field.webp" srcset="../assets/images/cotton-field-480w.webp 480w, ../assets/images/cotton-field.webp 900w" sizes="auto, 100vw" alt="Cotton" width="900" height="589" loading="lazy" decoding="async"><span><small>Export</small>Cotton</span></a>
             </li>
             <li>
               <img src="../assets/images/boissons.webp" alt="Jus Babia" width="486" height="365" loading="lazy" decoding="async">
               <span><small>Import</small>Jus Babia</span>
             </li>
             <li>
-              <img src="../assets/images/tomates-babia-20261007.jpeg" alt="Tomato Paste Babia" width="1280" height="853" loading="lazy" decoding="async">
+              <img src="../assets/images/tomates-babia-20261007.jpeg" srcset="../assets/images/tomates-babia-20261007-480w.webp 480w, ../assets/images/tomates-babia-20261007-768w.webp 768w, ../assets/images/tomates-babia-20261007.jpeg 1280w" sizes="auto, 100vw" alt="Tomato Paste Babia" width="1280" height="853" loading="lazy" decoding="async">
               <span><small>Import</small>Tomato Paste Babia</span>
             </li>
             <li>
               <a href="catalog.php#spaghetti"><img src="../assets/images/spaghetti-babia-20261007.jpeg" alt="Babia Spaghetti" width="496" height="1240" loading="lazy" decoding="async" style="object-fit: contain; background: #fff;"><span><small>Import</small>Babia Spaghetti</span></a>
             </li>
             <li>
-              <a href="catalog.php#sardines"><img src="../assets/images/sardines-babia-20261007.jpeg" alt="Babia Sardines" width="1280" height="853" loading="lazy" decoding="async" style="object-fit: contain; background: #fff;"><span><small>Import</small>Babia Sardines</span></a>
+              <a href="catalog.php#sardines"><img src="../assets/images/sardines-babia-20261007.jpeg" srcset="../assets/images/sardines-babia-20261007-480w.webp 480w, ../assets/images/sardines-babia-20261007-768w.webp 768w, ../assets/images/sardines-babia-20261007.jpeg 1280w" sizes="auto, 100vw" alt="Babia Sardines" width="1280" height="853" loading="lazy" decoding="async" style="object-fit: contain; background: #fff;"><span><small>Import</small>Babia Sardines</span></a>
             </li>
             <li>
-              <img src="../assets/images/riz-babia-20261007.jpeg" alt="Rice" width="853" height="1280" loading="lazy" decoding="async">
+              <img src="../assets/images/riz-babia-20261007.jpeg" srcset="../assets/images/riz-babia-20261007-480w.webp 480w, ../assets/images/riz-babia-20261007.jpeg 853w" sizes="auto, 100vw" alt="Rice" width="853" height="1280" loading="lazy" decoding="async">
               <span><small>Import</small>Rice</span>
             </li>
             <li>
-              <img src="../assets/images/sucre-babia-20261007.jpeg" alt="Sugar" width="938" height="1280" loading="lazy" decoding="async">
+              <img src="../assets/images/sucre-babia-20261007.jpeg" srcset="../assets/images/sucre-babia-20261007-480w.webp 480w, ../assets/images/sucre-babia-20261007.jpeg 938w" sizes="auto, 100vw" alt="Sugar" width="938" height="1280" loading="lazy" decoding="async">
               <span><small>Import</small>Sugar</span>
             </li>
             <li>
@@ -441,7 +441,7 @@
         </div>
         <div class="news-grid">
           <article class="news-card">
-            <img src="../assets/images/agro-cajou.webp?v=20260918" alt="Agri-food products" width="736" height="736" loading="lazy" decoding="async">
+            <img src="../assets/images/agro-cajou.webp?v=20260918" srcset="../assets/images/agro-cajou-480w.webp 480w, ../assets/images/agro-cajou.webp?v=20260918 736w" sizes="auto, 100vw" alt="Agri-food products" width="736" height="736" loading="lazy" decoding="async">
             <div>
               <small>Export</small>
               <h3>A structured export and import offer</h3>
@@ -459,7 +459,7 @@
             </div>
           </article>
           <article class="news-card">
-            <img src="../assets/images/mines.webp" alt="Mining site" width="1400" height="931" loading="lazy" decoding="async">
+            <img src="../assets/images/mines.webp" srcset="../assets/images/mines-480w.webp 480w, ../assets/images/mines-768w.webp 768w, ../assets/images/mines.webp 1400w" sizes="auto, 100vw" alt="Mining site" width="1400" height="931" loading="lazy" decoding="async">
             <div>
               <small>Mining</small>
               <h3>Responsible mining partnerships</h3>
@@ -499,6 +499,6 @@
         <div class="footer-bottom"><p>© 2026 Groupe Babia Guinea. All rights reserved.</p><p>Website designed by GassTech Solutions.</p><div><a href="legal.php">Legal notice</a><a href="privacy.php">Privacy</a></div></div>
       </div>
     </footer>
-    <script src="../assets/js/main.js?v=20261007-interface-produits"></script>
+    <script src="../assets/js/main.js?v=20261221-contact"></script>
   </body>
 </html>

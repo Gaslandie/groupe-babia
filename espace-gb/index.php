@@ -17,8 +17,8 @@ if (database_is_configured()) {
     try {
         $counts = count_realisations_by_status();
         $messageCounts = count_contact_messages_by_status();
-    } catch (Throwable $exception) {
-        $databaseError = $exception->getMessage();
+    } catch (Throwable) {
+        $databaseError = admin_database_error();
     }
 }
 

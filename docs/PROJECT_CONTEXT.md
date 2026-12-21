@@ -1,5 +1,14 @@
 # Project Context
 
+## Correctifs ciblés du 21 décembre 2026
+
+Le formulaire utilise les mêmes catégories à la génération et à la validation.
+La catégorie agriculture couvre les demandes agroalimentaires. Les cotations
+produit restent en import-export. Le changement de langue ne transmet que le
+code du besoin ou du produit. L’enregistrement et la notification sont traités
+séparément. La fiche commerciale ne reçoit plus de métadonnées de connexion.
+Les messages antérieurs et la durée d’archivage restent inchangés.
+
 ## Produit
 
 - Nom : Groupe Babia Guinee

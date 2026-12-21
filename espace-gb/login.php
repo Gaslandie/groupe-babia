@@ -13,23 +13,23 @@ if (admin_is_authenticated()) {
 $error = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim((string) ($_POST['username'] ?? ''));
-    $password = (string) ($_POST['password'] ?? '');
+    admin_require_valid_post();
+    $username = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
 
     if (admin_attempt_login($username, $password)) {
         header('Location: index.php');
         exit;
     }
 
-    $error = admin_credentials_configured()
-        ? 'Identifiants incorrects.'
-        : 'Administration non configurée. Renseigner ADMIN_USERNAME et ADMIN_PASSWORD_HASH dans .env.';
+    $error = 'Connexion impossible. Vérifiez vos identifiants ou contactez le responsable du site.';
 }
 
 admin_header('Connexion');
 ?>
     <main class="login-page">
       <form class="login-card" method="post" action="login.php">
+        <?= admin_csrf_field() ?>
         <p class="eyebrow">Administration</p>
         <h1>Connexion</h1>
         <p class="muted">Accès réservé à l'équipe autorisée de Groupe Babia.</p>

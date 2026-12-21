@@ -41,7 +41,7 @@ $canonicalSlug = $realisation === null ? '' : rawurlencode((string) $realisation
     <title><?= e($title) ?> | Groupe Babia Guinée</title>
     <base href="/">
     <link rel="icon" href="assets/images/favicon.png" sizes="32x32">
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261007-interface-produits">
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261221-contact">
     <?php if ($realisation !== null): ?>
       <link rel="canonical" href="https://www.groupebabia.com/realisations/<?= e($canonicalSlug) ?>">
     <?php endif; ?>
@@ -162,6 +162,6 @@ $canonicalSlug = $realisation === null ? '' : rawurlencode((string) $realisation
         </div>
       </div>
     </footer>
-    <script src="assets/js/main.js?v=20261007-interface-produits"></script>
+    <script src="assets/js/main.js?v=20261221-contact"></script>
   </body>
 </html>

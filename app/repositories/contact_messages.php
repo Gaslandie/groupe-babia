@@ -18,23 +18,24 @@ function contact_text_length(string $value): int
     return function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
 }
 
-function contact_limit_text(string $value, int $limit): string
+function contact_field(array $input, string $field): string
 {
-    return contact_text_length($value) <= $limit ? $value : substr($value, 0, $limit);
+    $value = $input[$field] ?? '';
+    return is_string($value) ? trim($value) : '';
 }
 
 function contact_message_validate(array $input): array
 {
     $errors = [];
 
-    $name = trim((string) ($input['name'] ?? ''));
-    $company = trim((string) ($input['company'] ?? ''));
-    $email = trim((string) ($input['email'] ?? ''));
-    $phone = trim((string) ($input['phone'] ?? ''));
-    $need = trim((string) ($input['need'] ?? ''));
-    $destination = trim((string) ($input['destination'] ?? ''));
-    $timeline = trim((string) ($input['timeline'] ?? ''));
-    $message = trim((string) ($input['message'] ?? ''));
+    $name = contact_field($input, 'name');
+    $company = contact_field($input, 'company');
+    $email = contact_field($input, 'email');
+    $phone = contact_field($input, 'phone');
+    $need = contact_field($input, 'need');
+    $destination = contact_field($input, 'destination');
+    $timeline = contact_field($input, 'timeline');
+    $message = contact_field($input, 'message');
 
     if ($name === '') {
         $errors['name'] = 'Le nom est obligatoire.';
@@ -60,10 +61,10 @@ function contact_message_validate(array $input): array
         $errors['phone'] = 'Le téléphone ne doit pas dépasser 80 caractères.';
     }
 
-    if ($need === '') {
+    $needs = require dirname(__DIR__) . '/data/contact_needs.php';
+    $language = contact_field($input, 'lang') === 'en' ? 'en' : 'fr';
+    if (!in_array($need, array_column($needs, $language), true)) {
         $errors['need'] = 'Le type de demande est obligatoire.';
-    } elseif (contact_text_length($need) > 120) {
-        $errors['need'] = 'Le type de demande ne doit pas dépasser 120 caractères.';
     }
 
     if ($destination !== '' && contact_text_length($destination) > 160) {
@@ -99,9 +100,9 @@ function create_contact_message(array $data): int
 {
     $statement = db()->prepare(
         'INSERT INTO contact_messages
-        (name, company, email, phone, need, destination, timeline, message, source_page, ip_address, user_agent)
+        (name, company, email, phone, need, destination, timeline, message)
         VALUES
-        (:name, :company, :email, :phone, :need, :destination, :timeline, :message, :source_page, :ip_address, :user_agent)'
+        (:name, :company, :email, :phone, :need, :destination, :timeline, :message)'
     );
 
     $statement->execute([
@@ -113,9 +114,6 @@ function create_contact_message(array $data): int
         'destination' => $data['destination'],
         'timeline' => $data['timeline'],
         'message' => $data['message'],
-        'source_page' => $data['source_page'] ?? null,
-        'ip_address' => $data['ip_address'] ?? null,
-        'user_agent' => isset($data['user_agent']) ? contact_limit_text((string) $data['user_agent'], 255) : null,
     ]);
 
     return (int) db()->lastInsertId();
@@ -171,13 +169,16 @@ function update_contact_message_status(int $id, string $status): void
         throw new RuntimeException('Statut de message invalide.');
     }
 
-    $archivedAt = $status === 'archived' ? date('Y-m-d H:i:s') : null;
-    $statement = db()->prepare('UPDATE contact_messages SET status = :status, archived_at = :archived_at WHERE id = :id');
-    $statement->execute([
-        'id' => $id,
-        'status' => $status,
-        'archived_at' => $archivedAt,
-    ]);
+    // Un second enregistrement du même statut ne doit pas repousser la purge.
+    $statement = db()->prepare(
+        'UPDATE contact_messages SET status = :status,
+         archived_at = CASE WHEN :archive = 1 THEN COALESCE(archived_at, NOW()) ELSE NULL END
+         WHERE id = :id'
+    );
+    $statement->bindValue(':id', $id, PDO::PARAM_INT);
+    $statement->bindValue(':status', $status);
+    $statement->bindValue(':archive', (int) ($status === 'archived'), PDO::PARAM_INT);
+    $statement->execute();
 }
 
 function archive_contact_message(int $id): void

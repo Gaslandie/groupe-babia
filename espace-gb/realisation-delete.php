@@ -20,8 +20,8 @@ if (!$id) {
 if (database_is_configured()) {
     try {
         $item = find_realisation((int) $id);
-    } catch (Throwable $exception) {
-        $databaseError = $exception->getMessage();
+    } catch (Throwable) {
+        $databaseError = admin_database_error();
     }
 }
 
@@ -35,8 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             delete_realisation((int) $id);
             header('Location: realisations.php?deleted=1');
             exit;
-        } catch (Throwable $exception) {
-            $databaseError = $exception->getMessage();
+        } catch (Throwable) {
+            $databaseError = admin_database_error();
         }
     }
 }
