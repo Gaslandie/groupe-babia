@@ -175,11 +175,10 @@ function update_contact_message_status(int $id, string $status): void
          archived_at = CASE WHEN :archive = 1 THEN COALESCE(archived_at, NOW()) ELSE NULL END
          WHERE id = :id'
     );
-    $statement->execute([
-        'id' => $id,
-        'status' => $status,
-        'archive' => $status === 'archived' ? 1 : 0,
-    ]);
+    $statement->bindValue(':id', $id, PDO::PARAM_INT);
+    $statement->bindValue(':status', $status);
+    $statement->bindValue(':archive', (int) ($status === 'archived'), PDO::PARAM_INT);
+    $statement->execute();
 }
 
 function archive_contact_message(int $id): void
