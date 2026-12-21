@@ -16,8 +16,8 @@ $statuses = realisation_statuses();
 if (database_is_configured()) {
     try {
         $items = list_realisations(null, 50);
-    } catch (Throwable $exception) {
-        $databaseError = $exception->getMessage();
+    } catch (Throwable) {
+        $databaseError = admin_database_error();
     }
 }
 

@@ -9,7 +9,7 @@
     <link rel="icon" href="../assets/images/favicon.png" sizes="32x32">
     <link rel="preload" href="../assets/fonts/Montserrat-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../assets/fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="../assets/css/styles.css?v=20261007-interface-produits">
+    <link rel="stylesheet" href="../assets/css/styles.css?v=20261221-contact">
     <link rel="canonical" href="https://www.groupebabia.com/en/projects.php">
     <link rel="alternate" hreflang="fr" href="https://www.groupebabia.com/realisations.php">
     <link rel="alternate" hreflang="en" href="https://www.groupebabia.com/en/projects.php">
@@ -54,7 +54,7 @@
           <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="/en/">Home</a></li><li><span aria-current="page">News</span></li></ol></nav>
           <p class="eyebrow">Company news</p>
           <h1>News and updates</h1>
-          <p>This page will bring together the group's completed projects &mdash; delivered works, sites and references &mdash; along with public announcements and sector news. The first projects will be published here shortly.</p>
+          <p>Follow project milestones, construction updates and official announcements from Groupe Babia Guinea.</p>
           <div class="page-actions">
             <a class="button button-primary" href="contact.php#formulaire">Contact the team</a>
             <a class="button button-secondary" href="company.php">Discover the group</a>
@@ -65,23 +65,32 @@
       <section class="section soft-section">
         <div class="section-heading">
           <p class="eyebrow">Publications</p>
-          <h2>Our projects and official publications are coming</h2>
-          <p>This section will centralize the group's completed projects, one by one, together with official announcements and statements. The content is being prepared with our teams.</p>
+          <h2>Projects and announcements</h2>
+          <p>Articles open in the original French. <a href="contact.php#formulaire">Contact our team</a> for details in English.</p>
         </div>
-
-        <div class="empty-state">
-          <p class="eyebrow">News</p>
-          <h3>Our completed projects will be published here shortly.</h3>
-          <p>
-            The group's completed projects and official announcements will be available here as soon as they are published.
-            In the meantime, our team answers your questions directly. The
-            <a href="../realisations.php">French version of this page</a> lists the same publications.
-          </p>
-          <div class="page-actions">
-            <a class="button button-primary" href="contact.php#formulaire">Contact the team</a>
-            <a class="button button-secondary" href="company.php">Discover the group</a>
+        <?php
+        require_once dirname(__DIR__) . '/app/public/realisations.php';
+        $news = public_fetch_realisations(12);
+        if ($news['items'] !== []): ?>
+          <div class="news-grid realisations-grid">
+            <?php foreach ($news['items'] as $item): ?>
+              <article class="news-card realisation-card">
+                <div>
+                  <small>In French</small>
+                  <h3 lang="fr"><a hreflang="fr" href="../<?= e(public_realisation_url((string) $item['slug'])) ?>"><?= e((string) $item['title']) ?></a></h3>
+                  <p lang="fr"><?= e((string) $item['summary']) ?></p>
+                </div>
+              </article>
+            <?php endforeach; ?>
           </div>
+        <?php elseif ($news['error']): ?>
+          <p class="empty-state">Publications are temporarily unavailable. Please check back later.</p>
+        <?php else: ?>
+        <div class="empty-state">
+          <h3>No publications yet</h3>
+          <p>You can also visit the <a href="../realisations.php" hreflang="fr">French news page</a>.</p>
         </div>
+        <?php endif; ?>
       </section>
 
       <section class="contact-band">
@@ -111,6 +120,6 @@
         <div class="footer-bottom"><p>© 2026 Groupe Babia Guinea. All rights reserved.</p><p>Website designed by GassTech Solutions.</p><div><a href="legal.php">Legal notice</a><a href="privacy.php">Privacy</a></div></div>
       </div>
     </footer>
-    <script src="../assets/js/main.js?v=20261007-interface-produits"></script>
+    <script src="../assets/js/main.js?v=20261221-contact"></script>
   </body>
 </html>

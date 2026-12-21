@@ -24,8 +24,9 @@ function admin_header(string $title): void
       .admin-sidebar strong { display: block; font-size: 1.1rem; }
       .admin-sidebar span { display: block; margin-top: 4px; color: rgba(255,255,255,.68); font-size: .9rem; }
       .admin-nav { display: grid; gap: 8px; margin-top: 34px; }
-      .admin-nav a { padding: 10px 12px; border-radius: 8px; color: rgba(255,255,255,.82); text-decoration: none; }
-      .admin-nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
+      .admin-nav button { width: 100%; text-align: left; border: 0; background: none; cursor: pointer; font: inherit; }
+      .admin-nav a, .admin-nav button { padding: 10px 12px; border-radius: 8px; color: rgba(255,255,255,.82); text-decoration: none; }
+      .admin-nav a:hover, .admin-nav button:hover { background: rgba(255,255,255,.08); color: #fff; }
       .admin-main { padding: clamp(24px, 4vw, 48px); }
       .admin-topbar { display: flex; align-items: start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
       h1 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.7rem); line-height: 1.05; }
@@ -84,7 +85,10 @@ function admin_shell_start(string $title): void
           <a href="index.php">Tableau de bord</a>
           <a href="realisations.php">Réalisations</a>
           <a href="messages.php">Messages</a>
-          <a href="logout.php">Déconnexion</a>
+          <form method="post" action="logout.php">
+            <?= admin_csrf_field() ?>
+            <button type="submit">Déconnexion</button>
+          </form>
         </nav>
       </aside>
       <main class="admin-main">

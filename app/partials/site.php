@@ -24,7 +24,7 @@ function babia_render_page(array $page, array $site): string
     $alternateHref = (string) $page['alternate_canonical'];
     $navItems = $site['nav_items'];
     $assetPrefix = (string) ($site['asset_prefix'] ?? '../');
-    $assetVersion = (string) ($site['asset_version'] ?? '20261007-interface-produits');
+    $assetVersion = (string) ($site['asset_version'] ?? '20261221-contact');
     $stylesheetHref = e($assetPrefix . 'assets/css/styles.css?v=' . rawurlencode($assetVersion));
     $scriptHref = e($assetPrefix . 'assets/js/main.js?v=' . rawurlencode($assetVersion));
     $brandSmall = (string) ($site['brand_small'] ?? 'Guinea');
@@ -32,6 +32,15 @@ function babia_render_page(array $page, array $site): string
     $bodyClass = isset($page['body_class']) && $page['body_class'] !== '' ? ' class="' . e((string) $page['body_class']) . '"' : '';
     $extraHead = (string) ($page['extra_head'] ?? '');
     $body = (string) $page['body'];
+    if (str_contains($body, '<!-- contact-options -->')) {
+        $options = [];
+        foreach (require project_path('app/data/contact_needs.php') as $key => $labels) {
+            $label = $labels[$site['lang']];
+            $shortLabel = $labels['short'][$site['lang']] ?? $label;
+            $options[] = sprintf('<option data-need="%s" value="%s">%s</option>', e($key), e($label), e($shortLabel));
+        }
+        $body = str_replace('<!-- contact-options -->', implode("\n              ", $options), $body);
+    }
     $footerColumns = babia_render_footer_columns($site['footer_columns']);
     $footerBottomLinks = babia_render_footer_bottom_links($site['footer_bottom_links']);
 

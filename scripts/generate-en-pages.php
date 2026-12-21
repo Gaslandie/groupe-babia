@@ -23,7 +23,34 @@ foreach ($pages as $page) {
         ? sprintf('<?php http_response_code(%d); ?>', (int) $page['status_code']) . "\n"
         : '';
 
-    write_file($directory . DIRECTORY_SEPARATOR . $page['file'], $statusPrefix . $html);
+    // Les deux listes lisent les mêmes publications. L’aperçu HTML reste autonome.
+    $php = $html;
+    if ($page['file'] === 'projects.php') {
+        $php = strtr($html, [
+            '<!-- published-news -->' => <<<'NEWS'
+<?php
+        require_once dirname(__DIR__) . '/app/public/realisations.php';
+        $news = public_fetch_realisations(12);
+        if ($news['items'] !== []): ?>
+          <div class="news-grid realisations-grid">
+            <?php foreach ($news['items'] as $item): ?>
+              <article class="news-card realisation-card">
+                <div>
+                  <small>In French</small>
+                  <h3 lang="fr"><a hreflang="fr" href="../<?= e(public_realisation_url((string) $item['slug'])) ?>"><?= e((string) $item['title']) ?></a></h3>
+                  <p lang="fr"><?= e((string) $item['summary']) ?></p>
+                </div>
+              </article>
+            <?php endforeach; ?>
+          </div>
+        <?php elseif ($news['error']): ?>
+          <p class="empty-state">Publications are temporarily unavailable. Please check back later.</p>
+        <?php else: ?>
+NEWS,
+            '<!-- end-news -->' => '<?php endif; ?>',
+        ]);
+    }
+    write_file($directory . DIRECTORY_SEPARATOR . $page['file'], $statusPrefix . $php);
     echo 'Generated en/' . $page['file'] . PHP_EOL;
 
     $previewFile = preg_replace('/\.php$/', '.html', (string) $page['file']);

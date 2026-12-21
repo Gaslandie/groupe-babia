@@ -6,7 +6,6 @@ require_once __DIR__ . '/app/public/realisations.php';
 
 $publicationState = public_fetch_realisations(12);
 $realisations = $publicationState['items'];
-$databaseAvailable = $publicationState['available'];
 $publicReadError = $publicationState['error'];
 ?>
 <!doctype html>
@@ -25,7 +24,7 @@ $publicReadError = $publicationState['error'];
     <meta name="description" content="Actualités et mises à jour publiées par Groupe Babia Guinée.">
     <title>Actualités | Groupe Babia Guinée</title>
     <link rel="icon" href="assets/images/favicon.png" sizes="32x32">
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261007-interface-produits">
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261221-contact">
     <link rel="canonical" href="https://www.groupebabia.com/realisations.php">
     <link rel="alternate" hreflang="en" href="https://www.groupebabia.com/en/projects.php">
     <link rel="alternate" hreflang="fr" href="https://www.groupebabia.com/realisations.php">
@@ -68,7 +67,7 @@ $publicReadError = $publicationState['error'];
           <nav class="breadcrumb" aria-label="Fil d'Ariane"><ol><li><a href="/">Accueil</a></li><li><span aria-current="page">Actualités</span></li></ol></nav>
           <p class="eyebrow">Actualités du groupe</p>
           <h1>Actualités et mises à jour</h1>
-          <p>Cette page rassemblera les réalisations du groupe &mdash; projets livrés, chantiers et références &mdash; ainsi que les annonces publiques et les nouvelles sectorielles. Les premières réalisations seront publiées ici prochainement.</p>
+          <p>Retrouvez les projets livrés, les nouvelles des chantiers et les communiqués officiels de Groupe Babia Guinée.</p>
           <div class="page-actions">
             <a class="button button-primary" href="contact.php#formulaire">Contacter l'équipe</a>
             <a class="button button-secondary" href="groupe.php">Découvrir le groupe</a>
@@ -79,25 +78,20 @@ $publicReadError = $publicationState['error'];
       <section class="section soft-section">
         <div class="section-heading">
           <p class="eyebrow">Publications</p>
-          <h2>Nos réalisations et publications officielles arrivent</h2>
-          <p>Cette rubrique centralisera les réalisations du groupe, projet par projet, avec les annonces et communiqués officiels. Le contenu est en cours de préparation avec nos équipes.</p>
+          <h2>Projets et communiqués</h2>
         </div>
 
         <?php if ($realisations !== []): ?>
           <?php public_render_realisations_grid($realisations); ?>
         <?php else: ?>
           <div class="empty-state">
-            <p class="eyebrow">Actualités</p>
-            <h3>Nos réalisations seront publiées ici prochainement.</h3>
-            <p>
-              <?php if ($publicReadError): ?>
-                Les publications ne peuvent pas être affichées pour le moment. Merci de revenir un peu plus tard.
-              <?php elseif (!$databaseAvailable): ?>
-                Les réalisations du groupe et les prochaines annonces officielles seront consultables ici dès leur publication. En attendant, l'équipe répond directement à vos questions.
-              <?php else: ?>
-                Les réalisations du groupe et les prochaines annonces officielles seront consultables ici dès leur publication. En attendant, l'équipe répond directement à vos questions.
-              <?php endif; ?>
-            </p>
+            <?php if ($publicReadError): ?>
+              <h3>Publications momentanément indisponibles</h3>
+              <p>Merci de revenir un peu plus tard.</p>
+            <?php else: ?>
+              <h3>Aucune publication pour le moment</h3>
+              <p>Pour obtenir des informations sur un projet, contactez directement notre équipe.</p>
+            <?php endif; ?>
             <div class="page-actions">
               <a class="button button-primary" href="contact.php#formulaire">Contacter l'équipe</a>
               <a class="button button-secondary" href="groupe.php">Découvrir le groupe</a>
@@ -162,6 +156,6 @@ $publicReadError = $publicationState['error'];
         </div>
       </div>
     </footer>
-    <script src="assets/js/main.js?v=20261007-interface-produits"></script>
+    <script src="assets/js/main.js?v=20261221-contact"></script>
   </body>
 </html>

@@ -4,32 +4,40 @@ Site web institutionnel de Groupe Babia Guinee, entreprise multisectorielle acti
 dans l'agroalimentaire, le BTP et le secteur minier en Guinee et en Afrique de
 l'Ouest.
 
-Le projet suit le template Web/Mobile GassTech et fournit une experience statique,
-responsive et directement publiable sur GitHub Pages ou un hebergement classique.
+Le site bilingue utilise PHP et MySQL. Les pages HTML sont générées à partir
+des modèles de `app/pages/`. Le formulaire, les actualités et l’espace privé
+nécessitent les points d’entrée PHP.
 
-## Sources initiales
+## Vérification locale
 
-- Depot GitHub : https://github.com/Gaslandie/groupe-babia.git
-- Site actuel : https://www.groupebabia.com/
-- Cahier des charges client :
-  `/home/mohamed-gassama/Desktop/Cahier des charges clients/Audit-et-Proposition-Refonte-Groupe-Babia.pdf`
-
-## Commandes
+Utiliser une version maintenue de PHP avec PDO MySQL, Fileinfo et les sessions.
+Régénérer les pages après chaque modification des modèles.
 
 ```bash
-# Installer
-Aucune installation requise pour le site statique.
-
-# Lancer en local
-python3 -m http.server 4173
-
-# Tester
 node --check assets/js/main.js
-node -e "const fs=require('fs');const path=require('path');let ok=true;for(const file of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){const html=fs.readFileSync(file,'utf8');for(const m of html.matchAll(/(?:href|src)=\\\"([^\\\"]+)\\\"/g)){let u=m[1];if(/^(https?:|mailto:|tel:|#|data:)/.test(u)) continue;u=u.split('#')[0].split('?')[0];if(!u) continue;const target=path.join(path.dirname(file),u);if(!fs.existsSync(target)){console.log(file+' -> missing '+m[1]);ok=false;}}}process.exit(ok?0:1)"
-
-# Builder
-Aucun build requis.
+php scripts/generate-fr-pages.php
+php scripts/generate-en-pages.php
+php build.php --with-admin
+php scripts/verify-build.php
 ```
+
+Si le service local du projet n’est pas déjà actif, lancer la prévisualisation
+avec le routeur fourni, limité à la machine locale.
+
+```bash
+php -S 127.0.0.1:4173 scripts/local-router.php
+```
+
+## Livraison
+
+Préparer le paquet complet dans `dist/`. Un push ne publie pas le site.
+Vérifier la destination et la sauvegarde avant transfert. Préserver la
+configuration de l’hébergement, les médias téléversés et la base de données.
+Ne jamais committer les identifiants ou copies de production.
+
+Après publication, contrôler les formulaires FR et EN jusqu’à l’espace privé
+et à la boîte de réception. Une confirmation atteste l’enregistrement de la
+demande. La réception effective du courriel doit être contrôlée séparément.
 
 ## Pages du site
 
@@ -42,31 +50,6 @@ Aucun build requis.
 - `contact.html` : contact et demande de devis.
 - `mentions-legales.html` : informations legales de l'editeur.
 - `confidentialite.html` : politique de confidentialite et traitement des demandes.
-
-## Structure recommandee
-
-```text
-docs/
-  PROJECT_CONTEXT.md
-  WORKLOG.md
-  cadrage/
-  design-ux/
-  technique/
-  qualite-securite/
-  livraison-maintenance/
-  templates/
-scripts/
-src/ ou frontend/ + backend/ ou app/
-public/ ou assets/
-```
-
-## A remplir
-
-- Objectif : proposer une presence institutionnelle credible, orientee export, projets et partenaires.
-- Public : acheteurs internationaux, partenaires, institutions, prospects BTP/mines/agroalimentaire.
-- Stack : HTML/CSS/JS statique pret pour GitHub Pages ou hebergement web classique.
-- Environnements : GitHub / GitHub Pages possible.
-- Methode de livraison : push GitHub, puis activation GitHub Pages si souhaitee.
 
 ## Maintenance
 

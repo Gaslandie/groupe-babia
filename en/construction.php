@@ -9,7 +9,7 @@
     <link rel="icon" href="../assets/images/favicon.png" sizes="32x32">
     <link rel="preload" href="../assets/fonts/Montserrat-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../assets/fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="../assets/css/styles.css?v=20261007-interface-produits">
+    <link rel="stylesheet" href="../assets/css/styles.css?v=20261221-contact">
     <link rel="canonical" href="https://www.groupebabia.com/en/construction.php">
     <link rel="alternate" hreflang="fr" href="https://www.groupebabia.com/btp.php">
     <link rel="alternate" hreflang="en" href="https://www.groupebabia.com/en/construction.php">
@@ -82,7 +82,7 @@
       </section>
 
       <section class="section media-band soft-section" id="flagship-project">
-        <img src="../assets/images/marche.webp" alt="Market stalls, reference for the modern market project" width="900" height="675" loading="lazy" decoding="async">
+        <img src="../assets/images/marche.webp" srcset="../assets/images/marche-480w.webp 480w, ../assets/images/marche.webp 900w" sizes="auto, 100vw" alt="Market stalls, reference for the modern market project" width="900" height="675" loading="lazy" decoding="async">
         <div>
           <p class="eyebrow">Flagship focus</p>
           <h2>Modern Market for Women — Gbessia, Conakry</h2>
@@ -128,6 +128,6 @@
         <div class="footer-bottom"><p>© 2026 Groupe Babia Guinea. All rights reserved.</p><p>Website designed by GassTech Solutions.</p><div><a href="legal.php">Legal notice</a><a href="privacy.php">Privacy</a></div></div>
       </div>
     </footer>
-    <script src="../assets/js/main.js?v=20261007-interface-produits"></script>
+    <script src="../assets/js/main.js?v=20261221-contact"></script>
   </body>
 </html>

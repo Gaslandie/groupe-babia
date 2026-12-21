@@ -9,7 +9,7 @@
     <link rel="icon" href="assets/images/favicon.png" sizes="32x32">
     <link rel="preload" href="assets/fonts/Montserrat-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261007-interface-produits">
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261221-contact">
     <link rel="canonical" href="https://www.groupebabia.com/contact.php">
     <link rel="alternate" hreflang="en" href="https://www.groupebabia.com/en/contact.php">
     <link rel="alternate" hreflang="fr" href="https://www.groupebabia.com/contact.php">
@@ -84,19 +84,20 @@
             <div class="contact-item">
               <strong>Géolocalisation</strong>
               <span>Kaloum, Conakry</span>
-              <div style="margin-top: 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px;">
-                <iframe
+              <div class="map-frame">
+                <button class="link-button" type="button" data-load-map hidden>Afficher la carte Google Maps</button>
+                <iframe hidden
                   title="Géolocalisation de Groupe Babia à Kaloum, Conakry"
-                  src="https://www.google.com/maps?q=Kaloum%2C%20Conakry%2C%20Guin%C3%A9e&output=embed"
+                  data-src="https://www.google.com/maps?q=Kaloum%2C%20Conakry%2C%20Guin%C3%A9e&output=embed"
                   width="600"
                   height="320"
-                  style="display: block; width: 100%; border: 0;"
+                  style="width: 100%; border: 0;"
                   loading="lazy"
-                  referrerpolicy="no-referrer-when-downgrade"
+                  referrerpolicy="strict-origin-when-cross-origin"
                   allowfullscreen>
                 </iframe>
               </div>
-              <a class="button button-primary" style="margin-top: 14px;" href="https://www.google.com/maps/search/?api=1&query=Kaloum%2C%20Conakry%2C%20Guin%C3%A9e" target="_blank" rel="noopener">Ouvrir l'itinéraire</a>
+              <a class="button button-primary" style="margin-top: 14px;" href="https://www.google.com/maps/search/?api=1&query=Kaloum%2C%20Conakry%2C%20Guin%C3%A9e" target="_blank" rel="noopener noreferrer">Ouvrir l'itinéraire</a>
             </div>
           </div>
         </div>
@@ -106,69 +107,72 @@
           <div class="field-grid">
             <div class="field">
               <label for="name">Nom du contact <span class="required-mark" aria-hidden="true">*</span></label>
-              <input id="name" name="name" type="text" autocomplete="name" placeholder="Votre nom" required>
+              <input id="name" name="name" maxlength="160" type="text" autocomplete="name" placeholder="Votre nom" required>
               <p class="field-error" id="name-error"></p>
             </div>
             <div class="field">
               <label for="company">Entreprise <span class="required-mark" aria-hidden="true">*</span></label>
-              <input id="company" name="company" type="text" autocomplete="organization" placeholder="Nom de l'entreprise" required>
+              <input id="company" name="company" maxlength="180" type="text" autocomplete="organization" placeholder="Nom de l'entreprise" required>
               <p class="field-error" id="company-error"></p>
             </div>
           </div>
           <div class="field-grid">
             <div class="field">
               <label for="email">E-mail <span class="required-mark" aria-hidden="true">*</span></label>
-              <input id="email" name="email" type="email" autocomplete="email" placeholder="contact@entreprise.com" required>
+              <input id="email" name="email" maxlength="190" type="email" autocomplete="email" placeholder="contact@entreprise.com" required>
               <p class="field-error" id="email-error"></p>
             </div>
             <div class="field">
               <label for="phone">Téléphone / WhatsApp <span class="optional">(facultatif)</span></label>
-              <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+224 ...">
+              <input id="phone" name="phone" maxlength="80" type="tel" autocomplete="tel" placeholder="+224 ...">
               <p class="field-error" id="phone-error"></p>
             </div>
           </div>
           <div class="field">
-            <label for="need">Type de demande</label>
-            <select id="need" name="need">
-              <option value="Demande import/export">Demande import/export</option>
-              <option value="Agriculture / agro-business / agro-industrie">Agriculture / agro-business / agro-industrie</option>
-              <option value="Projet BTP">Projet BTP</option>
-              <option value="Partenariat minier">Partenariat minier</option>
-              <option value="Pêche et produits halieutiques">Pêche et produits halieutiques</option>
-              <option value="Information corporate">Information corporate</option>
+            <label for="need">Type de demande <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="need" name="need" required>
+              <option value="">Choisir un motif</option>
+              <option data-need="import-export" value="Demande import/export">Demande import/export</option>
+              <option data-need="agro-industry" value="Agriculture / agro-business / agro-industrie">Agriculture / agro-industrie</option>
+              <option data-need="construction" value="Projet BTP">Projet BTP</option>
+              <option data-need="mining" value="Partenariat minier">Partenariat minier</option>
+              <option data-need="fishing" value="Pêche et produits halieutiques">Pêche et produits de la mer</option>
+              <option data-need="corporate" value="Information corporate">Information corporate</option>
             </select>
+            <p class="field-error" id="need-error"></p>
           </div>
           <div class="field-grid">
             <div class="field">
               <label for="destination">Pays / destination <span class="optional">(facultatif)</span></label>
-              <input id="destination" name="destination" type="text" autocomplete="country-name" placeholder="Guinée, pays de destination ou site du projet">
+              <input id="destination" name="destination" maxlength="160" type="text" autocomplete="country-name" placeholder="Ex. Conakry, Guinée">
               <p class="field-error" id="destination-error"></p>
             </div>
             <div class="field">
               <label for="timeline">Calendrier souhaité <span class="optional">(facultatif)</span></label>
-              <input id="timeline" name="timeline" type="text" placeholder="Urgent, ce mois-ci, trimestre, date cible...">
+              <input id="timeline" name="timeline" maxlength="160" type="text" placeholder="Ex. ce mois-ci">
               <p class="field-error" id="timeline-error"></p>
             </div>
           </div>
           <div class="field">
             <label for="message">Message <span class="required-mark" aria-hidden="true">*</span></label>
-            <textarea id="message" name="message" placeholder="Décrivez votre besoin, le projet, la destination, les volumes ou le calendrier." required></textarea>
+            <textarea id="message" name="message" maxlength="5000" placeholder="Décrivez votre besoin, le projet, la destination, les volumes ou le calendrier." required></textarea>
             <p class="field-error" id="message-error"></p>
           </div>
           <div class="visually-hidden" aria-hidden="true">
             <label for="website">Site web</label>
             <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
           </div>
+          <p class="form-legend">Groupe Babia enregistre votre demande pour y répondre et en adresse une copie par e-mail à son équipe. <a href="confidentialite.php">Utilisation de vos données</a>.</p>
           <div class="form-actions">
             <button class="button button-primary" type="submit">Envoyer la demande</button>
-            <a class="button button-dark" href="https://wa.me/224620903333" data-contact-whatsapp>Envoyer sur WhatsApp</a>
+            <a class="button button-dark" href="https://wa.me/224620903333" data-contact-whatsapp rel="noreferrer">Ouvrir WhatsApp</a>
           </div>
           <div class="form-status" role="status" aria-live="polite" data-form-status hidden>
             <strong data-form-status-title></strong>
             <span data-form-status-text></span>
-            <span class="status-actions">
+            <span class="status-actions" data-fallback-actions hidden>
               <button class="link-button" type="button" data-copy-message>Copier le message</button>
-              <a class="link-button" href="mailto:contact@groupebabia.com">contact@groupebabia.com</a>
+              <a class="link-button" data-email-message href="mailto:contact@groupebabia.com">Préparer un e-mail</a>
             </span>
           </div>
         </form>
@@ -218,6 +222,6 @@
         <div class="footer-bottom"><p>© 2026 Groupe Babia Guinée. Tous droits réservés.</p><p>Site conçu par GassTech Solutions.</p><div><a href="mentions-legales.php">Mentions légales</a><a href="confidentialite.php">Confidentialité</a></div></div>
       </div>
     </footer>
-    <script src="assets/js/main.js?v=20261007-interface-produits"></script>
+    <script src="assets/js/main.js?v=20261221-contact"></script>
   </body>
 </html>

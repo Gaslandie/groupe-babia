@@ -51,8 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 create_realisation($validation['data']);
                 header('Location: realisations.php?created=1');
                 exit;
-            } catch (Throwable $exception) {
-                $databaseError = $exception->getMessage();
+            } catch (Throwable) {
+                $databaseError = admin_database_error();
             }
         }
     }
