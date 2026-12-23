@@ -47,7 +47,7 @@ function admin_handle_realisation_upload(string $fieldName, array &$errors): ?st
     }
 
     $image = @getimagesize($tmpName);
-    if (!$image || ($image['mime'] ?? '') !== $mimeType || $image[0] < 1 || $image[1] < 1) {
+    if (!$image || ($image['mime'] ?? '') !== $mimeType || $image[0] < 1 || $image[1] < 1 || $image[0] * $image[1] > 60000000) {
         $errors['cover_image'] = 'Image illisible. Vérifiez le fichier avant de le renvoyer.';
         return null;
     }

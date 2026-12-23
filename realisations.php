@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/app/public/realisations.php';
 
-$publicationState = public_fetch_realisations(12);
-$realisations = $publicationState['items'];
-$publicReadError = $publicationState['error'];
+require_once __DIR__.'/app/public/content.php';
+ob_start();
 ?>
 <!doctype html>
 <html lang="fr">
@@ -24,7 +23,7 @@ $publicReadError = $publicationState['error'];
     <meta name="description" content="Actualités et mises à jour publiées par Groupe Babia Guinée.">
     <title>Actualités | Groupe Babia Guinée</title>
     <link rel="icon" href="assets/images/favicon.png" sizes="32x32">
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261221-contact">
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261223-editor">
     <link rel="canonical" href="https://www.groupebabia.com/realisations.php">
     <link rel="alternate" hreflang="en" href="https://www.groupebabia.com/en/projects.php">
     <link rel="alternate" hreflang="fr" href="https://www.groupebabia.com/realisations.php">
@@ -81,23 +80,7 @@ $publicReadError = $publicationState['error'];
           <h2>Projets et communiqués</h2>
         </div>
 
-        <?php if ($realisations !== []): ?>
-          <?php public_render_realisations_grid($realisations); ?>
-        <?php else: ?>
-          <div class="empty-state">
-            <?php if ($publicReadError): ?>
-              <h3>Publications momentanément indisponibles</h3>
-              <p>Merci de revenir un peu plus tard.</p>
-            <?php else: ?>
-              <h3>Aucune publication pour le moment</h3>
-              <p>Pour obtenir des informations sur un projet, contactez directement notre équipe.</p>
-            <?php endif; ?>
-            <div class="page-actions">
-              <a class="button button-primary" href="contact.php#formulaire">Contacter l'équipe</a>
-              <a class="button button-secondary" href="groupe.php">Découvrir le groupe</a>
-            </div>
-          </div>
-        <?php endif; ?>
+        <?= render_news(false) ?>
       </section>
 
       <section class="contact-band">
@@ -156,6 +139,7 @@ $publicReadError = $publicationState['error'];
         </div>
       </div>
     </footer>
-    <script src="assets/js/main.js?v=20261221-contact"></script>
+    <script src="assets/js/main.js?v=20261223-editor"></script>
   </body>
 </html>
+<?php echo render_site_contacts((string)ob_get_clean()); ?>

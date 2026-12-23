@@ -50,7 +50,7 @@ function admin_is_authenticated(): bool
     if ($now - (int) ($_SESSION['admin_activity'] ?? 0) >= 30 * 60
         || $now - (int) ($_SESSION['admin_started'] ?? 0) >= 8 * 3600
         || !admin_credentials_configured()
-        || !hash_equals((string) env_value('ADMIN_USERNAME'), (string) ($_SESSION['admin_username'] ?? ''))) {
+        || !account_session_valid()) {
         $_SESSION = [];
         session_regenerate_id(true);
         return false;
@@ -69,8 +69,15 @@ function admin_attempt_login(string $username, string $password): bool
     $expectedUser = (string) env_value('ADMIN_USERNAME', '');
     $expectedHash = (string) env_value('ADMIN_PASSWORD_HASH', '');
 
+    $account = null;
     if (!hash_equals($expectedUser, $username)) {
-        return false;
+        try {
+            $account = team_account($username);
+        } catch (Throwable) {
+            return false;
+        }
+        if (!$account) return false;
+        $expectedHash = $account['password_hash'];
     }
 
     if (!password_verify($password, $expectedHash)) {
@@ -85,6 +92,9 @@ function admin_attempt_login(string $username, string $password): bool
     $_SESSION['admin_started'] = $_SESSION['admin_activity'] = time();
     $_SESSION['admin_authenticated'] = true;
     $_SESSION['admin_username'] = $username;
+    $_SESSION['account_id'] = (int) ($account['id'] ?? 0);
+    $_SESSION['account_revision'] = (int) ($account['revision'] ?? 0);
+    $_SESSION['account_role'] = $account['role'] ?? 'owner';
 
     return true;
 }
@@ -159,4 +169,36 @@ function admin_database_error(): string
 {
     error_log('Babia administration: opération indisponible.');
     return 'Opération momentanément indisponible. Réessayez ou prévenez le responsable du site.';
+}
+
+function is_site_owner(): bool
+{
+    return ($_SESSION['account_role'] ?? '') === 'owner';
+}
+
+function can_manage_contacts(): bool
+{
+    return is_site_owner() || ($_SESSION['account_role'] ?? '') === 'manager';
+}
+
+function team_account(string $username): ?array
+{
+    require_once dirname(__DIR__) . '/database.php';
+    $stmt = db()->prepare('SELECT * FROM team_accounts WHERE username=? AND active=1');
+    $stmt->execute([$username]);
+    return $stmt->fetch() ?: null;
+}
+
+function account_session_valid(): bool
+{
+    $user = (string) ($_SESSION['admin_username'] ?? '');
+    if (is_site_owner()) return hash_equals((string) env_value('ADMIN_USERNAME'), $user);
+    try {
+        $row = team_account($user);
+        return $row && (int)$row['id'] === ($_SESSION['account_id'] ?? 0)
+            && (int)$row['revision'] === ($_SESSION['account_revision'] ?? 0)
+            && $row['role'] === ($_SESSION['account_role'] ?? '');
+    } catch (Throwable) {
+        return false;
+    }
 }

@@ -2,6 +2,39 @@
 
 declare(strict_types=1);
 
+function input_text(array $values, string $key, string $default = ''): string
+{
+    return is_string($values[$key] ?? null) ? trim($values[$key]) : $default;
+}
+
+function text_length(string $text): int
+{
+    return function_exists('mb_strlen') ? mb_strlen($text, 'UTF-8') : strlen($text);
+}
+
+function current_page(int $count, int $perPage): int
+{
+    return min(max(1, (int) input_text($_GET, 'page', '1')), max(1, (int) ceil($count / $perPage)));
+}
+
+function page_links(int $total, int $size, int $page, array $filters, bool $en = false): void
+{
+    $last = (int) ceil($total / $size);
+    if ($last < 2) {
+        return;
+    }
+    $url = static fn (int $p): string => '?' . e(http_build_query(array_merge($filters, ['page' => $p])));
+    echo '<nav class="pager" aria-label="Pagination" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:24px 0">';
+    if ($page > 1) {
+        echo '<a class="button secondary" rel="prev" href="' . $url($page-1) . '">' . ($en ? 'Previous' : 'Précédent') . '</a>';
+    }
+    echo '<span>Page ' . $page . ' / ' . $last . '</span>';
+    if ($page < $last) {
+        echo '<a class="button secondary" rel="next" href="' . $url($page+1) . '">' . ($en ? 'Next' : 'Suivant') . '</a>';
+    }
+    echo '</nav>';
+}
+
 function project_path(string $path = ''): string
 {
     $root = dirname(__DIR__);

@@ -1,89 +1,38 @@
 <?php
-
 declare(strict_types=1);
-
-require __DIR__ . '/../app/admin/auth.php';
-require __DIR__ . '/../app/admin/layout.php';
-require __DIR__ . '/../app/repositories/realisations.php';
-
+require_once __DIR__.'/../app/admin/layout.php';
+require_once __DIR__.'/../app/repositories/realisations.php';
 admin_require_auth();
-
-$items = [];
-$databaseError = null;
-$sectors = realisation_sectors();
-$statuses = realisation_statuses();
-
-if (database_is_configured()) {
-    try {
-        $items = list_realisations(null, 50);
-    } catch (Throwable) {
-        $databaseError = admin_database_error();
-    }
-}
-
-admin_shell_start('Réalisations');
-?>
-        <header class="admin-topbar">
-          <div>
-            <p class="eyebrow">Réalisations</p>
-            <h1>Activités réalisées par l'entreprise</h1>
-            <p class="muted">Ajoutez, modifiez, publiez ou archivez les activités réalisées par l'entreprise.</p>
-          </div>
-          <a class="button" href="realisation-new.php">Ajouter une réalisation</a>
-        </header>
-
-        <?php if (!database_is_configured()): ?>
-          <p class="notice">MySQL n'est pas encore configuré. Le module sera activé après création de la base et application de la migration.</p>
-        <?php elseif ($databaseError !== null): ?>
-          <p class="notice"><?= e($databaseError) ?></p>
-        <?php elseif (isset($_GET['created'])): ?>
-          <p class="notice success">Réalisation ajoutée.</p>
-        <?php elseif (isset($_GET['updated'])): ?>
-          <p class="notice success">Réalisation mise à jour.</p>
-        <?php elseif (isset($_GET['deleted'])): ?>
-          <p class="notice success">Réalisation supprimée.</p>
-        <?php elseif (isset($_GET['missing'])): ?>
-          <p class="notice">Réalisation introuvable.</p>
-        <?php elseif ($items === []): ?>
-          <p class="notice">Aucune réalisation enregistrée pour le moment.</p>
-        <?php else: ?>
-          <table>
-            <thead>
-              <tr>
-                <th>Titre</th>
-                <th>Secteur</th>
-                <th>Statut</th>
-                <th>Date</th>
-                <th>Mise en avant</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php foreach ($items as $item): ?>
-                <tr>
-                  <td>
-                    <strong><?= e((string) $item['title']) ?></strong>
-                    <div class="muted"><?= e((string) $item['summary']) ?></div>
-                    <?php if (!empty($item['client_partner'])): ?>
-                      <div class="muted">Client / partenaire : <?= e((string) $item['client_partner']) ?></div>
-                    <?php endif; ?>
-                  </td>
-                  <td><?= e($sectors[(string) $item['sector']] ?? (string) $item['sector']) ?></td>
-                  <td><?= e($statuses[(string) $item['status']] ?? (string) $item['status']) ?></td>
-                  <td><?= e((string) ($item['realised_at'] ?? $item['published_at'] ?? '-')) ?></td>
-                  <td><?= ((int) $item['is_featured']) === 1 ? 'Oui' : 'Non' ?></td>
-                  <td class="actions-cell">
-                    <div class="button-row">
-                      <?php if ((string) $item['status'] === 'published'): ?>
-                        <a class="button secondary" href="../realisations/<?= e(rawurlencode((string) $item['slug'])) ?>">Voir</a>
-                      <?php endif; ?>
-                      <a class="button secondary" href="realisation-edit.php?id=<?= e((string) $item['id']) ?>">Modifier</a>
-                      <a class="button danger" href="realisation-delete.php?id=<?= e((string) $item['id']) ?>">Supprimer</a>
-                    </div>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
-        <?php endif; ?>
-<?php admin_shell_end(); ?>
+$filters = ['kind'=>input_text($_GET,'kind'),'status'=>input_text($_GET,'status'),'q'=>input_text($_GET,'q')];
+$kinds = publication_kinds();
+$statuses = realisation_statuses()+['scheduled'=>'Programmé'];
+$kind = $filters['kind'];
+$title = ['project'=>'Réalisations','article'=>'Articles'][$kind] ?? 'Publications';
+$feedback = ['created'=>'Publication enregistrée.','updated'=>'Modification enregistrée.','deleted'=>'Fiche supprimée.'];
+$errors = [];
+$data=['items'=>[],'total'=>0,'page'=>1];
+try {
+    $data = publication_list(false,$filters,20);
+} catch (Throwable) { $errors[] = admin_database_error(); }
+admin_shell_start($title); ?>
+<header class="admin-topbar"><div><p class="eyebrow">Publications</p><h1><?= e($title) ?></h1></div>
+<a class="button" href="realisation-new.php?kind=<?= $kind==='article'?'article':'project' ?>"><?= $kind==='article'?'Ajouter un article':'Ajouter une réalisation' ?></a></header>
+<?php notices($errors,$feedback[input_text($_GET,'ok')]??''); ?>
+<form class="filters" method="get">
+<?php choices('Type','kind',[''=>'Tous']+$kinds,$kind); choices('Statut','status',[''=>'Tous']+$statuses,$filters['status']); ?>
+<label>Rechercher<input type="search" placeholder="Titre, lieu, partenaire…" name="q" maxlength="120" value="<?= e($filters['q']) ?>"></label>
+<button class="button secondary">Filtrer</button><a href="realisations.php">Tout voir</a></form>
+<?php if (!$errors): ?><p class="muted"><?= $data['total'] ?> résultat<?= $data['total']>1?'s':'' ?></p><?php endif; ?>
+<?php foreach ($data['items'] as $row):
+$id=(int)$row['id']; $status=publication_state($row); ?>
+<article class="panel record">
+<div><span class="tag <?= e($status) ?>"><?= e($statuses[$status]) ?></span>
+<span class="muted"><?= e($kinds[$row['kind']]) ?> · <?= $row['title_en']?'FR + EN':'FR' ?><?= $row['is_featured']?' · À la une':'' ?></span>
+<h2><?= e($row['title']) ?></h2>
+<p><?= e($row['summary']) ?></p>
+<?php if ($status==='scheduled'): ?><p>Publication le <?= e(gmdate('d/m/Y à H:i',strtotime($row['publish_at'].' UTC'))) ?> à Conakry</p><?php endif; ?>
+</div><div class="button-row">
+<?php if ($status==='published'): ?><a href="/realisations/<?= rawurlencode($row['slug']) ?>" class="button secondary" target="_blank" rel="noopener">Voir</a><?php endif; ?>
+<a class="button" href="realisation-edit.php?id=<?= $id ?>">Modifier</a>
+<a class="button danger" href="realisation-delete.php?id=<?= $id ?>">Supprimer</a></div></article>
+<?php endforeach; page_links($data['total'],20,$data['page'],$filters); admin_shell_end(); ?>

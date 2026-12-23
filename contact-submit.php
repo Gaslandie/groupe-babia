@@ -62,13 +62,6 @@ function contact_translate_errors(array $errors): array
     return $errors;
 }
 
-function contact_recipient_email(): string
-{
-    $email = env_value('CONTACT_RECIPIENT_EMAIL', 'contact@groupebabia.com');
-
-    return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : 'contact@groupebabia.com';
-}
-
 function contact_email_body(array $data): string
 {
     $value = static fn (string $key): string => trim((string) ($data[$key] ?? '')) !== '' ? trim((string) $data[$key]) : '-';
@@ -168,6 +161,13 @@ try {
     $accepted = notify_contact_recipient($validation['data']);
 } catch (Throwable) {
     $accepted = false;
+}
+
+try {
+    db()->prepare('INSERT INTO contact_notifications(message_id,result) VALUES (?,?)')
+        ->execute([$messageId, $accepted ? 'accepted' : 'failed']);
+} catch (Throwable) {
+    error_log('Babia contact: suivi de notification indisponible pour la demande #' . $messageId);
 }
 
 if (!$accepted) {

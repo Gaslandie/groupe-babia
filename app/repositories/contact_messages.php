@@ -128,23 +128,31 @@ function find_contact_message(int $id): ?array
     return $item === false ? null : $item;
 }
 
-function list_contact_messages(?string $status = null, int $limit = 80): array
+function list_contact_messages(string $status, string $search, int $size): array
 {
-    $limit = max(1, min($limit, 200));
-    $sql = 'SELECT * FROM contact_messages';
+    $from = ' FROM contact_messages m LEFT JOIN contact_notifications n ON n.message_id=m.id WHERE 1=1';
     $params = [];
-
-    if ($status !== null) {
-        $sql .= ' WHERE status = :status';
-        $params['status'] = $status;
+    if (isset(contact_message_statuses()[$status])) {
+        $from .= ' AND m.status=?';
+        $params[] = $status;
     }
-
-    $sql .= ' ORDER BY created_at DESC, id DESC LIMIT ' . $limit;
-
-    $statement = db()->prepare($sql);
-    $statement->execute($params);
-
-    return $statement->fetchAll();
+    if ($status === 'failed') {
+        $from .= " AND n.result='failed'";
+    }
+    if ($search !== '') {
+        $from .= " AND LOCATE(?,CONCAT_WS(' ',m.name,m.company,m.email,m.need,m.message,m.phone))>0";
+        $params[] = $search;
+    }
+    $stmt = db()->prepare('SELECT COUNT(*)'.$from);
+    $stmt->execute($params);
+    $total = (int)$stmt->fetchColumn();
+    $page = current_page($total,$size);
+    $stmt = db()->prepare('SELECT m.id,m.status,m.created_at,m.name,m.company,m.phone,m.email,m.message,
+        m.destination,m.timeline,m.need,m.archived_at,n.result'.$from.
+        ' ORDER BY m.created_at DESC,m.id DESC LIMIT '.$size.' OFFSET '.(($page-1)*$size));
+    $stmt->execute($params);
+    $items = $stmt->fetchAll();
+    return compact('total','page','items');
 }
 
 function count_contact_messages_by_status(): array
@@ -198,4 +206,11 @@ function purge_old_archived_contact_messages(int $days = 30): int
     $statement->execute(['status' => 'archived']);
 
     return $statement->rowCount();
+}
+
+function contact_recipient_email(): string
+{
+    $email = env_value('CONTACT_RECIPIENT_EMAIL', 'contact@groupebabia.com');
+
+    return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : 'contact@groupebabia.com';
 }

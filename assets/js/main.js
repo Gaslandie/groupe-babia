@@ -4,8 +4,8 @@ document.documentElement.classList.add("js");
 // demarre pas. Il est desamorce ici, en toute premiere instruction.
 window.clearTimeout(window.__babiaReveal);
 
-const CONTACT_EMAIL = "contact@groupebabia.com";
-const WHATSAPP_NUMBER = "224620903333";
+const CONTACT_EMAIL = document.body?.dataset.contactEmail || "contact@groupebabia.com";
+const WHATSAPP_NUMBER = document.body?.dataset.whatsapp || "224620903333";
 const SLIDE_DURATION = 5000;
 const MEDIA_CAROUSEL_DURATION = 4200;
 
@@ -796,6 +796,13 @@ if (contactForm) {
     "agro-industrie": "agro-industry", agro: "agro-industry",
     agroalimentaire: "agro-industry", "agri-food": "agro-industry"
   };
+  const catalog = JSON.parse(contactForm.dataset.productNames || "{}");
+  if (Object.hasOwn(catalog, requestKey)) {
+    const label = catalog[requestKey];
+    PRODUCT_REQUESTS[requestKey] = isEnglishContact
+      ? "Price request: " + label + "\nQuantity:\nDestination:"
+      : "Demande de prix : " + label + "\nQuantité :\nDestination :";
+  }
   const isProduct = Object.hasOwn(PRODUCT_REQUESTS, requestKey);
   const category = isProduct ? "import-export"
     : (Object.hasOwn(aliases, requestKey) ? aliases[requestKey] : requestKey);

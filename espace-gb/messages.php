@@ -1,145 +1,80 @@
 <?php
-
 declare(strict_types=1);
-
-require __DIR__ . '/../app/admin/auth.php';
-require __DIR__ . '/../app/admin/layout.php';
-require __DIR__ . '/../app/repositories/contact_messages.php';
-
+require_once __DIR__.'/../app/admin/layout.php';
+require_once __DIR__.'/../app/repositories/contact_messages.php';
 admin_require_auth();
-
-$items = [];
-$databaseError = null;
+if (!can_manage_contacts()) {
+    http_response_code(403);
+    exit('Accès réservé aux responsables.');
+}
 $statuses = contact_message_statuses();
-$requestedStatus = isset($_GET['status']) ? (string) $_GET['status'] : null;
-$statusFilter = $requestedStatus !== null && array_key_exists($requestedStatus, $statuses) ? $requestedStatus : null;
-$purged = 0;
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    admin_require_valid_post();
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && database_is_configured()) {
-    $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $action = $_POST['action'] ?? '';
-    $status = $_POST['status'] ?? '';
-    if (!$id || !in_array($action, ['archive', 'status'], true)
-        || ($action === 'status' && (!is_string($status) || !isset($statuses[$status])))) {
-        http_response_code(400);
-        exit('Demande invalide.');
-    }
-    try {
-        if ($action === 'archive') {
-            archive_contact_message($id);
+$filters = ['status'=>input_text($_GET,'status'),'q'=>input_text($_GET,'q')];
+$errors = [];
+$size = 20;
+$data = ['total'=>0,'items'=>[],'page'=>1];
+$delivery = ['accepted'=>'Notification acceptée par le serveur', 'failed'=>'Échec de la notification'];
+try {
+    if ($_SERVER['REQUEST_METHOD']==='POST') {
+        admin_require_valid_post();
+        $id = (int)input_text($_POST,'id');
+        $action = input_text($_POST,'action');
+        $status = input_text($_POST,'status');
+        if ($action==='purge' && is_site_owner() && input_text($_POST,'confirm')==='purge') {
+            $count = purge_old_archived_contact_messages(30);
+            $_SESSION['feedback'] = "$count demande(s) supprimée(s) après plus de 30 jours d’archivage.";
+        } elseif ($action==='status' && isset($statuses[$status]) && $id>0 && find_contact_message($id)) {
+            update_contact_message_status($id,$status);
+            $_SESSION['feedback'] = 'Statut de la demande mis à jour.';
         } else {
-            update_contact_message_status($id, $status);
+            throw new DomainException('Opération non valide.');
         }
-        header('Location: messages.php?updated=1');
+        header('Location: messages.php?'.http_build_query($filters+['page'=>(int)input_text($_GET,'page','1')]),true,303);
         exit;
-    } catch (Throwable) {
-        $databaseError = admin_database_error();
     }
+    $data = list_contact_messages($filters['status'],$filters['q'],$size);
+} catch (DomainException $ex) {
+    $errors[] = $ex->getMessage();
+} catch (Throwable) {
+    $errors[] = admin_database_error();
 }
-
-if (database_is_configured()) {
-    try {
-        $purged = purge_old_archived_contact_messages(30);
-        $items = list_contact_messages($statusFilter, 100);
-    } catch (Throwable) {
-        $databaseError = admin_database_error();
-    }
-}
-
-admin_shell_start('Messages');
-?>
-        <header class="admin-topbar">
-          <div>
-            <p class="eyebrow">Messages</p>
-            <h1>Demandes reçues depuis le site</h1>
-            <p class="muted">Consultez les demandes de devis, contacts commerciaux et premiers échanges transmis par le formulaire.</p>
-          </div>
-          <a class="button secondary" href="../contact.php">Voir le formulaire</a>
-        </header>
-
-        <?php if (!database_is_configured()): ?>
-          <p class="notice">MySQL n'est pas encore configuré. Les messages seront disponibles après configuration de la base.</p>
-        <?php elseif ($databaseError !== null): ?>
-          <p class="notice"><?= e($databaseError) ?></p>
-        <?php elseif (isset($_GET['updated'])): ?>
-          <p class="notice success">Statut du message mis à jour.</p>
-        <?php endif; ?>
-        <?php if ($purged > 0): ?>
-          <p class="notice success"><?= e((string) $purged) ?> message<?= $purged > 1 ? 's' : '' ?> archivé<?= $purged > 1 ? 's' : '' ?> depuis plus de 30 jours supprimé<?= $purged > 1 ? 's' : '' ?> définitivement.</p>
-        <?php endif; ?>
-
-        <div class="button-row" style="margin-bottom: 18px;">
-          <a class="button secondary" href="messages.php">Tous</a>
-          <?php foreach ($statuses as $key => $label): ?>
-            <a class="button secondary" href="messages.php?status=<?= e(rawurlencode($key)) ?>"><?= e($label) ?></a>
-          <?php endforeach; ?>
-        </div>
-
-        <?php if (database_is_configured() && $databaseError === null && $items === []): ?>
-          <p class="notice">Aucun message reçu pour le moment.</p>
-        <?php elseif ($items !== []): ?>
-          <table>
-            <thead>
-              <tr>
-                <th>Contact</th>
-                <th>Besoin</th>
-                <th>Message</th>
-                <th>Reçu le</th>
-                <th>Statut</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php foreach ($items as $item): ?>
-                <tr>
-                  <td>
-                    <strong><?= e((string) $item['name']) ?></strong>
-                    <div class="muted"><?= e((string) $item['company']) ?></div>
-                    <div><a href="mailto:<?= e((string) $item['email']) ?>"><?= e((string) $item['email']) ?></a></div>
-                    <?php if (!empty($item['phone'])): ?>
-                      <div><a href="tel:<?= e((string) $item['phone']) ?>"><?= e((string) $item['phone']) ?></a></div>
-                    <?php endif; ?>
-                  </td>
-                  <td>
-                    <strong><?= e((string) $item['need']) ?></strong>
-                    <?php if (!empty($item['destination'])): ?>
-                      <div class="muted">Destination : <?= e((string) $item['destination']) ?></div>
-                    <?php endif; ?>
-                    <?php if (!empty($item['timeline'])): ?>
-                      <div class="muted">Calendrier : <?= e((string) $item['timeline']) ?></div>
-                    <?php endif; ?>
-                  </td>
-                  <td><?= nl2br(e((string) $item['message'])) ?></td>
-                  <td><?= e((string) $item['created_at']) ?></td>
-                  <td>
-                    <form class="inline-form" method="post" action="messages.php">
-                      <?= admin_csrf_field() ?>
-                      <input type="hidden" name="action" value="status">
-                      <input type="hidden" name="id" value="<?= e((string) $item['id']) ?>">
-                      <select name="status" aria-label="Statut du message">
-                        <?php foreach ($statuses as $key => $label): ?>
-                          <option value="<?= e($key) ?>" <?= (string) $item['status'] === $key ? 'selected' : '' ?>><?= e($label) ?></option>
-                        <?php endforeach; ?>
-                      </select>
-                      <button class="button secondary" type="submit" style="margin-top: 8px;">Mettre à jour</button>
-                    </form>
-                    <?php if ((string) $item['status'] !== 'archived'): ?>
-                      <form class="inline-form" method="post" action="messages.php">
-                        <?= admin_csrf_field() ?>
-                        <input type="hidden" name="action" value="archive">
-                        <input type="hidden" name="id" value="<?= e((string) $item['id']) ?>">
-                        <button class="button danger" type="submit" style="margin-top: 8px;">Archiver</button>
-                      </form>
-                    <?php elseif (!empty($item['archived_at'])): ?>
-                      <div class="muted" style="margin-top: 8px;">Suppression à la première consultation de la liste après 30 jours d’archivage.</div>
-                    <?php endif; ?>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
-        <?php endif; ?>
-<?php admin_shell_end(); ?>
+admin_shell_start('Messages'); ?>
+<header class="admin-topbar"><div><p class="eyebrow">Contacts</p><h1>Messages</h1></div>
+<a href="/contact.php" class="button secondary">Voir le formulaire</a></header>
+<?php notices($errors,$_SESSION['feedback']??''); unset($_SESSION['feedback']); ?>
+<p>Chaque demande apparaît ici, même en cas d’échec de la notification. L’acceptation par le serveur ne garantit pas la réception dans la boîte.</p>
+<?php if (is_site_owner()): ?>
+<p class="muted">Destinataire configuré pour les notifications : <?= e(contact_recipient_email()) ?></p>
+<?php endif; ?>
+<form class="filters" method="get">
+<?php choices('Filtrer','status',[''=>'Tous']+$statuses+['failed'=>'Notifications en échec'],$filters['status']); ?>
+<label>Rechercher<input name="q" type="search" maxlength="150" value="<?= e($filters['q']) ?>" placeholder="Contact, entreprise, besoin…"></label>
+<button class="button secondary">Filtrer</button><a href="messages.php">Tout voir</a></form>
+<?php if (!$errors): ?><p class="muted"><?= $data['total'] ?> résultat<?= $data['total']>1?'s':'' ?></p><?php endif; ?>
+<?php foreach ($data['items'] as $item): ?>
+<article class="panel">
+<div class="split"><h2><?= e($item['name']) ?> · <?= e($item['company']) ?></h2>
+<span class="tag <?= e($item['status']) ?>"><?= e($statuses[$item['status']]) ?></span></div>
+<p class="muted">Reçu le <?= e($item['created_at']) ?> · <?= e($delivery[$item['result']]??'Suivi de notification indisponible') ?></p>
+<p><a href="mailto:<?= e($item['email']) ?>"><?= e($item['email']) ?></a>
+<?php if ($item['phone']): ?> · <a href="tel:<?= e(preg_replace('/[^0-9+]/','',$item['phone'])) ?>"><?= e($item['phone']) ?></a><?php endif; ?></p>
+<strong><?= e(implode(' · ',array_filter([$item['need'],$item['destination'],$item['timeline']]))) ?></strong>
+<p class="message"><?= e($item['message']) ?></p>
+<?php if ($item['archived_at']): ?><p class="muted">Archivé le <?= e($item['archived_at']) ?>. Modifiez le statut pour restaurer.</p><?php endif; ?>
+<?php form_open('filters'); ?>
+<input type="hidden" name="id" value="<?= (int)$item['id'] ?>"><input type="hidden" name="action" value="status">
+<?php choices('Statut','status',$statuses,$item['status']); ?>
+<button class="button secondary">Mettre à jour</button>
+<?php if ($item['status']!=='archived'): ?>
+<button class="button" name="status" value="archived">Archiver</button>
+<?php endif; ?>
+</form></article>
+<?php endforeach;
+page_links($data['total'],$size,$data['page'],$filters);
+if ($filters['status']==='archived' && is_site_owner()): ?>
+<details class="panel"><summary>Gestion des archives anciennes</summary>
+<p>La consultation ne supprime rien. Cette action concerne toutes les archives de plus de 30 jours, même en dehors de cette page et de cette recherche.</p>
+<?php form_open(''); ?>
+<input type="hidden" name="action" value="purge">
+<label><input type="checkbox" required name="confirm" value="purge">Je confirme la suppression définitive de toutes ces archives.</label>
+<button class="button danger">Supprimer les archives de plus de 30 jours</button></form></details>
+<?php endif; admin_shell_end(); ?>

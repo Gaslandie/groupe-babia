@@ -22,5 +22,6 @@ function render_static_page(string $source): void
     }
 
     header('Content-Type: text/html; charset=UTF-8');
-    readfile($path);
+    require_once __DIR__.'/public/content.php';
+    echo apply_page_content(page_template($source),$source);
 }
