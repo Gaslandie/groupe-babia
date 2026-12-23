@@ -4,6 +4,7 @@
 
 | Date | Sujet | Responsable | Niveau atteint | Prochaine etape |
 | --- | --- | --- | --- | --- |
+| 2026-12-21 | Correctifs de l’audit FR et EN | Codex | Branche de correction. Génération et build PHP contrôlés, 30 parcours de devis et 24 pages testés localement à quatre largeurs. Données et messagerie simulées. | Vérifier le paquet chez l’hébergeur et la réception réelle avant validation en production. |
 | 2026-10-06 | Photo client « 01 Agriculture » dans Nos secteurs / Our sectors | Codex | Livré : `09ad228` poussé ; 17 fichiers communs avec le cacao livrés et relus, 15 sauvegardés ; huit cas Chrome Agriculture production FR/EN à 320/390/768/1440 px réussis | Retour visuel client ; voir `docs/qualite-securite/LIVRAISON_PHOTOS_2026-10-06.md` |
 | 2026-10-06 | Photo client du produit cacao FR/EN | Codex | Livré : `09ad228` poussé ; 20 contrôles HTTP et 12 cas Chrome cacao production réussis ; formulaire prérempli FR/EN vérifié sans envoi | Retour visuel client ; voir `docs/qualite-securite/LIVRAISON_PHOTOS_2026-10-06.md` |
 | 2026-10-04 | Photo choisie pour « L’humain d’abord » FR/EN | Codex | Publié : six fichiers FTPS relus identiques, cinq sauvegardés ; douze contrôles HTTP et huit cas Chrome production réussis | Retour visuel client ; voir `docs/qualite-securite/PHOTO_HUMAIN_2026-10-04.md` |

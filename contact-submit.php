@@ -6,6 +6,7 @@ require __DIR__ . '/app/repositories/contact_messages.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Robots-Tag: noindex, nofollow');
+header('Cache-Control: no-store');
 
 function contact_json(int $status, array $payload): void
 {
@@ -16,7 +17,7 @@ function contact_json(int $status, array $payload): void
 
 function contact_is_english_request(): bool
 {
-    return strtolower(trim((string) ($_POST['lang'] ?? ''))) === 'en';
+    return contact_field($_POST, 'lang') === 'en';
 }
 
 function contact_response_text(string $key): string
@@ -31,7 +32,6 @@ function contact_response_text(string $key): string
         'validation_title' => ['Quelques informations manquent', 'Some information is missing'],
         'validation_message' => ['Corrigez les champs signalés, puis renvoyez votre demande.', 'Please correct the highlighted fields, then send your request again.'],
         'unavailable_title' => ['Envoi momentanément indisponible', 'Submission temporarily unavailable'],
-        'unavailable_config' => ["La réception serveur n'est pas encore configurée. Utilisez l'e-mail ou WhatsApp pour transmettre votre demande.", 'Server-side reception is not configured yet. Please use email or WhatsApp to send your request.'],
         'unavailable_message' => ["Votre demande n'a pas pu être enregistrée. Utilisez l'e-mail ou WhatsApp pour transmettre votre message.", 'Your request could not be saved. Please use email or WhatsApp to send your message.'],
     ];
 
@@ -45,8 +45,8 @@ function contact_translate_errors(array $errors): array
     }
 
     $english = [
-        'name' => 'Name is required.',
-        'company' => 'Company name is required.',
+        'name' => 'Enter a name of up to 160 characters.',
+        'company' => 'Enter a company name of up to 180 characters.',
         'email' => 'A valid email address is required.',
         'phone' => 'Phone number must not exceed 80 characters.',
         'need' => 'Request type is required.',
@@ -60,13 +60,6 @@ function contact_translate_errors(array $errors): array
     }
 
     return $errors;
-}
-
-function contact_recipient_email(): string
-{
-    $email = env_value('CONTACT_RECIPIENT_EMAIL', 'contact@groupebabia.com');
-
-    return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : 'contact@groupebabia.com';
 }
 
 function contact_email_body(array $data): string
@@ -101,7 +94,7 @@ function contact_header_text(string $value): string
 function notify_contact_recipient(array $data): bool
 {
     $recipient = contact_recipient_email();
-    $subject = 'Nouvelle demande Groupe Babia - ' . contact_header_text((string) $data['need']);
+    $subject = 'Nouvelle demande Groupe Babia';
     $replyName = str_replace(['"', '\\'], '', contact_header_text((string) $data['name']));
     $headers = [
         'MIME-Version: 1.0',
@@ -110,7 +103,8 @@ function notify_contact_recipient(array $data): bool
         'Reply-To: =?UTF-8?B?' . base64_encode($replyName) . '?= <' . (string) $data['email'] . '>',
     ];
 
-    return mail($recipient, $subject, contact_email_body($data), implode("\r\n", $headers));
+    // Un avertissement du transport ne doit pas corrompre la réponse JSON.
+    return @mail($recipient, $subject, contact_email_body($data), implode("\r\n", $headers));
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -121,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     ]);
 }
 
-if (trim((string) ($_POST['website'] ?? '')) !== '') {
+if (!is_string($_POST['website'] ?? '') || contact_field($_POST, 'website') !== '') {
     contact_json(200, [
         'ok' => true,
         'title' => contact_response_text('success_title'),
@@ -143,28 +137,46 @@ if (!database_is_configured()) {
     contact_json(503, [
         'ok' => false,
         'title' => contact_response_text('unavailable_title'),
-        'message' => contact_response_text('unavailable_config'),
+        'saved' => false,
+        'message' => contact_response_text('unavailable_message'),
     ]);
 }
 
+// Les coordonnées et le besoin suffisent au suivi commercial.
 try {
-    $messageData = array_merge($validation['data'], [
-        'source_page' => isset($_SERVER['HTTP_REFERER']) ? substr((string) $_SERVER['HTTP_REFERER'], 0, 255) : null,
-        'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
-        'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? null,
-    ]);
-    create_contact_message($messageData);
-    notify_contact_recipient($messageData);
-} catch (Throwable $exception) {
+    $messageId = create_contact_message($validation['data']);
+} catch (Throwable) {
+    error_log('Babia contact: enregistrement impossible.');
     contact_json(500, [
         'ok' => false,
+        'saved' => false,
         'title' => contact_response_text('unavailable_title'),
         'message' => contact_response_text('unavailable_message'),
     ]);
 }
 
+// La demande est déjà enregistrée. Ne jamais inciter à la renvoyer si le
+// transport de la copie échoue. L'acceptation locale ne prouve pas sa livraison.
+try {
+    $accepted = notify_contact_recipient($validation['data']);
+} catch (Throwable) {
+    $accepted = false;
+}
+
+try {
+    db()->prepare('INSERT INTO contact_notifications(message_id,result) VALUES (?,?)')
+        ->execute([$messageId, $accepted ? 'accepted' : 'failed']);
+} catch (Throwable) {
+    error_log('Babia contact: suivi de notification indisponible pour la demande #' . $messageId);
+}
+
+if (!$accepted) {
+    error_log('Babia contact: notification non acceptée pour la demande #' . $messageId);
+}
+
 contact_json(200, [
     'ok' => true,
+    'saved' => true,
     'title' => contact_response_text('success_title'),
     'message' => contact_response_text('success_message'),
 ]);

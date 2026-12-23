@@ -4,8 +4,8 @@ document.documentElement.classList.add("js");
 // demarre pas. Il est desamorce ici, en toute premiere instruction.
 window.clearTimeout(window.__babiaReveal);
 
-const CONTACT_EMAIL = "contact@groupebabia.com";
-const WHATSAPP_NUMBER = "224620903333";
+const CONTACT_EMAIL = document.body?.dataset.contactEmail || "contact@groupebabia.com";
+const WHATSAPP_NUMBER = document.body?.dataset.whatsapp || "224620903333";
 const SLIDE_DURATION = 5000;
 const MEDIA_CAROUSEL_DURATION = 4200;
 
@@ -147,6 +147,27 @@ if (slideNodes.length) {
   const hoverQuery = window.matchMedia("(hover: hover)");
   let activeSlide = 0;
   let slideTimer;
+  let paused = false;
+  let explicitPlay = false;
+  const player = document.createElement("button");
+  player.type = "button";
+  player.className = "hero-playback";
+  hero?.prepend(player);
+
+  function updatePlayer() {
+    player.hidden = reduceMotionQuery.matches;
+    player.textContent = paused
+      ? (isEnglishPage ? "Play slides" : "Reprendre le diaporama")
+      : (isEnglishPage ? "Pause slides" : "Pause du diaporama");
+  }
+
+  player.addEventListener("click", () => {
+    paused = !paused;
+    explicitPlay = !paused;
+    updatePlayer();
+    startSlider();
+  });
+  updatePlayer();
 
   hero?.style.setProperty("--slide-duration", `${SLIDE_DURATION}ms`);
 
@@ -161,15 +182,13 @@ if (slideNodes.length) {
     }
   }
 
-  function chargerVisuelsDifferes() {
-    slideNodes.forEach(chargerVisuel);
+  // Anticiper une seule image, et uniquement si le diaporama tourne.
+  function prepareNextSlide() {
+    if (document.readyState === "complete" && hero?.classList.contains("is-playing")) {
+      chargerVisuel(slideNodes[(activeSlide + 1) % slideNodes.length]);
+    }
   }
-
-  if (document.readyState === "complete") {
-    chargerVisuelsDifferes();
-  } else {
-    window.addEventListener("load", chargerVisuelsDifferes, { once: true });
-  }
+  window.addEventListener("load", prepareNextSlide, { once: true });
 
   function updateSlide(index) {
     activeSlide = (index + slideNodes.length) % slideNodes.length;
@@ -185,9 +204,10 @@ if (slideNodes.length) {
   }
 
   function canAutoplay() {
-    return !reduceMotionQuery.matches && !document.hidden
-      && !(hoverQuery.matches && hero?.matches(":hover"))
-      && !hero?.matches(":focus-within");
+    if (paused || reduceMotionQuery.matches || document.hidden) return false;
+    return explicitPlay || (
+      !(hoverQuery.matches && hero?.matches(":hover")) && !hero?.matches(":focus-within")
+    );
   }
 
   function startSlider() {
@@ -201,10 +221,19 @@ if (slideNodes.length) {
     // Relancer le cycle de défilement.
     void hero?.offsetWidth;
     hero?.classList.add("is-playing");
-    slideTimer = window.setInterval(() => updateSlide(activeSlide + 1), SLIDE_DURATION);
+    prepareNextSlide();
+    slideTimer = window.setInterval(() => {
+      const next = slideNodes[(activeSlide + 1) % slideNodes.length];
+      chargerVisuel(next);
+      if (next.querySelector("img")?.naturalWidth) {
+        updateSlide(activeSlide + 1);
+        prepareNextSlide();
+      }
+    }, SLIDE_DURATION);
   }
 
   function stopSlider() {
+    explicitPlay = false;
     window.clearInterval(slideTimer);
     hero?.classList.remove("is-playing");
   }
@@ -217,7 +246,11 @@ if (slideNodes.length) {
   hero?.addEventListener("mouseenter", stopSlider);
   hero?.addEventListener("mouseleave", startSlider);
   hero?.addEventListener("focusin", stopSlider);
-  hero?.addEventListener("focusout", startSlider);
+  hero?.addEventListener("focusout", (event) => {
+    if (!hero.contains(event.relatedTarget)) {
+      window.requestAnimationFrame(startSlider);
+    }
+  });
   hero?.addEventListener("keydown", (event) => {
     if (event.key === "ArrowRight") {
       goTo(activeSlide + 1);
@@ -230,6 +263,7 @@ if (slideNodes.length) {
   // Conserver le balayage horizontal sur mobile.
   let touchStartX = null;
   hero?.addEventListener("touchstart", (event) => {
+    if (event.target === player) return;
     touchStartX = event.changedTouches[0].clientX;
     stopSlider();
   }, { passive: true });
@@ -247,6 +281,11 @@ if (slideNodes.length) {
     }
   }, { passive: true });
 
+  hero?.addEventListener("touchcancel", () => {
+    touchStartX = null;
+    startSlider();
+  });
+
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       stopSlider();
@@ -256,6 +295,7 @@ if (slideNodes.length) {
   });
 
   reduceMotionQuery.addEventListener?.("change", () => {
+    updatePlayer();
     startSlider();
   });
 
@@ -432,6 +472,19 @@ if (filterButtons.length && productCards.length) {
 /* Formulaire de contact                                               */
 /* ------------------------------------------------------------------ */
 
+// La carte externe ne se charge qu’à la demande du visiteur.
+const loadMap = document.querySelector("[data-load-map]");
+const mapFrame = document.querySelector(".map-frame iframe[data-src]");
+if (loadMap && mapFrame) {
+  loadMap.hidden = false;
+  loadMap.addEventListener("click", () => {
+    mapFrame.src = mapFrame.dataset.src;
+    mapFrame.hidden = false;
+    loadMap.hidden = true;
+    mapFrame.focus({ preventScroll: true });
+  }, { once: true });
+}
+
 const contactForm = document.querySelector("[data-contact-form]");
 
 if (contactForm) {
@@ -446,27 +499,10 @@ if (contactForm) {
   const needField = contactForm.elements.namedItem("need");
   const messageField = contactForm.elements.namedItem("message");
 
-  const NEED_BY_PARAM = {
-    cocoa: isEnglishContact ? "Import/export request" : "Demande import/export",
-    coffee: isEnglishContact ? "Import/export request" : "Demande import/export",
-    cashew: isEnglishContact ? "Import/export request" : "Demande import/export",
-    sesame: isEnglishContact ? "Import/export request" : "Demande import/export",
-    soybeans: isEnglishContact ? "Import/export request" : "Demande import/export",
-    honey: isEnglishContact ? "Import/export request" : "Demande import/export",
-
-    hevea: isEnglishContact ? "Import/export request" : "Demande import/export",
-    cotton: isEnglishContact ? "Import/export request" : "Demande import/export",
-    agro: isEnglishContact ? "Agri-food export/import request" : "Demande agroalimentaire export/import",
-    construction: isEnglishContact ? "Construction project" : "Projet BTP",
-    btp: isEnglishContact ? "Construction project" : "Projet BTP",
-    mines: isEnglishContact ? "Mining partnership" : "Partenariat minier",
-    mining: isEnglishContact ? "Mining partnership" : "Partenariat minier",
-    peche: isEnglishContact ? "Fishing activity" : "Activité de pêche",
-    fishing: isEnglishContact ? "Fishing activity" : "Activité de pêche",
-    "agro-industrie": isEnglishContact ? "Agro-industrial project" : "Projet agro-industriel",
-    "agro-industry": isEnglishContact ? "Agro-industrial project" : "Projet agro-industriel",
-    corporate: isEnglishContact ? "Corporate information" : "Information corporate"
-  };
+  const fallbackActions = contactForm.querySelector("[data-fallback-actions]");
+  const emailDraft = contactForm.querySelector("[data-email-message]");
+  let sending = false;
+  let recorded = false;
 
   const ERROR_MESSAGES = {
     valueMissing: isEnglishContact ? "This field is required to process your request." : "Ce champ est nécessaire pour traiter votre demande.",
@@ -483,6 +519,7 @@ if (contactForm) {
     const wrapper = fieldWrapper(control);
     wrapper?.classList.remove("is-invalid");
     control.removeAttribute("aria-invalid");
+    control.removeAttribute("aria-describedby");
   }
 
   function showError(control, message) {
@@ -588,13 +625,26 @@ if (contactForm) {
     }
     statusTitle.textContent = title;
     statusText.textContent = text;
-    statusNode.classList.toggle("is-error", variant === "error");
+    statusNode.classList.toggle("is-error", variant === "error" || variant === "fallback");
+    if (fallbackActions) {
+      fallbackActions.hidden = variant !== "fallback";
+    }
     statusNode.hidden = false;
-    statusNode.scrollIntoView({ block: "nearest", behavior: reduceMotionQuery.matches ? "auto" : "smooth" });
+    if (!contactForm.querySelector('[aria-invalid="true"]')) {
+      statusNode.scrollIntoView({ block: "nearest", behavior: reduceMotionQuery.matches ? "auto" : "smooth" });
+    }
   }
 
   contactForm.addEventListener("input", (event) => {
+    recorded = false;
+    if (submitButton && !sending) {
+      submitButton.disabled = false;
+      submitButton.textContent = submitDefaultText;
+    }
     syncWhatsApp();
+    if (statusNode) {
+      statusNode.hidden = true;
+    }
     const control = event.target;
     if (control instanceof HTMLElement && fieldWrapper(control)?.classList.contains("is-invalid") && control.checkValidity()) {
       clearError(control);
@@ -620,21 +670,28 @@ if (contactForm) {
     true
   );
 
-  function fallbackToEmail() {
-    // mailto: peut ne rien declencher si aucun client mail n'est configure :
-    // on annonce ce qui vient de se passer et on laisse deux solutions de repli.
+  function offerAlternatives(unsaved) {
+    const title = unsaved
+      ? (isEnglishContact ? "Request not saved" : "Demande non enregistrée")
+      : (isEnglishContact ? "Receipt not confirmed" : "Réception non confirmée");
     setStatus(
-      isEnglishContact ? "Your message is ready" : "Votre message est prêt",
+      title,
       isEnglishContact
-        ? `Your email software should open with a pre-filled message to ${CONTACT_EMAIL}. If it does not open, copy the message or use WhatsApp.`
-        : `Votre logiciel de messagerie doit s'ouvrir avec le message pré-rempli, à destination de ${CONTACT_EMAIL}. S'il ne s'ouvre pas, copiez le message ou passez par WhatsApp.`
+        ? `You can send your message to ${CONTACT_EMAIL} or use WhatsApp. Complete the send in the app you choose.`
+        : `Vous pouvez envoyer votre message à ${CONTACT_EMAIL} ou utiliser WhatsApp. Confirmez l’envoi dans l’application choisie.`,
+      "fallback"
     );
-
-    window.location.href = mailtoLink();
   }
+
+  emailDraft?.addEventListener("click", () => {
+    emailDraft.href = mailtoLink();
+  });
 
   contactForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (sending || recorded) {
+      return;
+    }
 
     if (!validate({ focusFirst: true })) {
       setStatus(
@@ -645,7 +702,14 @@ if (contactForm) {
       return;
     }
 
+    sending = true;
     syncWhatsApp();
+    if (statusNode) {
+      statusNode.hidden = true;
+    }
+    const submitted = new FormData(contactForm);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
 
     if (submitButton) {
       submitButton.disabled = true;
@@ -655,12 +719,16 @@ if (contactForm) {
     try {
       const response = await fetch(contactForm.action || "contact-submit.php", {
         method: "POST",
-        body: new FormData(contactForm),
+        signal: controller.signal,
+        body: submitted,
         headers: { Accept: "application/json" }
       });
       const payload = await response.json();
 
-      if (response.ok && payload.ok) {
+      if (response.ok && payload.ok === true) {
+        // En cas de saisie pendant la requête, le nouveau brouillon reste envoyable.
+        const current = new FormData(contactForm);
+        recorded = Array.from(submitted).every(([key, value]) => current.get(key) === value);
         setStatus(
           payload.title || (isEnglishContact ? "Request received" : "Demande reçue"),
           payload.message || (isEnglishContact ? "Your request has been recorded. Our team will get back to you shortly." : "Votre demande a été enregistrée. Notre équipe vous recontactera rapidement.")
@@ -677,18 +745,18 @@ if (contactForm) {
         return;
       }
 
-      setStatus(
-        payload.title || (isEnglishContact ? "Submission temporarily unavailable" : "Envoi momentanément indisponible"),
-        payload.message || (isEnglishContact ? "Please use email or WhatsApp to send your request." : "Utilisez l'e-mail ou WhatsApp pour transmettre votre demande."),
-        "error"
-      );
-      fallbackToEmail();
+      // Une panne réseau ne signifie pas que la base a refusé la demande.
+      offerAlternatives(payload.saved === false);
     } catch {
-      fallbackToEmail();
+      offerAlternatives(false);
     } finally {
+      window.clearTimeout(timeout);
+      sending = false;
       if (submitButton) {
-        submitButton.disabled = false;
-        submitButton.textContent = submitDefaultText;
+        submitButton.disabled = recorded;
+        submitButton.textContent = recorded
+          ? (isEnglishContact ? "Request saved" : "Demande enregistrée")
+          : submitDefaultText;
       }
     }
   });
@@ -703,14 +771,9 @@ if (contactForm) {
     }
   });
 
-  // Pre-remplissage : pole d'origine (?besoin=btp).
+  // Les anciennes URL FR et EN restent valides, indépendamment des libellés.
   const params = new URLSearchParams(window.location.search);
   const requestKey = params.get("besoin") ?? params.get("need") ?? "";
-  const requestedNeed = Object.hasOwn(NEED_BY_PARAM, requestKey) ? NEED_BY_PARAM[requestKey] : undefined;
-
-  if (requestedNeed && needField instanceof HTMLSelectElement) {
-    needField.value = requestedNeed;
-  }
 
   const PRODUCT_REQUESTS = {
     cocoa: isEnglishContact ? "Price request: Cocoa beans\nQuantity:\nPackaging and quality specifications:\nDestination and timing:" : "Demande de prix : Fèves de cacao\nQuantité :\nConditionnement et exigences de qualité :\nDestination et calendrier :",
@@ -727,10 +790,54 @@ if (contactForm) {
       ? "Cotton price request (FOB Conakry)\nProduct: Cotton Lint (225 kg bales) / Seed Cotton / Cotton Seeds\nQuantity (minimum 1 × 40 ft container):\nStaple length, micronaire, strength, grade:\nRequired documents:\nDestination and timing:"
       : "Demande de prix coton (FOB Conakry)\nProduit : Coton fibre (balles de 225 kg) / Coton graine / Graines de coton\nQuantité (minimum 1 conteneur de 40 pieds) :\nLongueur de fibre, micronaire, résistance, grade :\nDocuments nécessaires :\nDestination et calendrier :"
   };
-  if (Object.hasOwn(PRODUCT_REQUESTS, requestKey) && messageField instanceof HTMLTextAreaElement && !messageField.value) {
+
+  const aliases = {
+    peche: "fishing", btp: "construction", mines: "mining",
+    "agro-industrie": "agro-industry", agro: "agro-industry",
+    agroalimentaire: "agro-industry", "agri-food": "agro-industry"
+  };
+  const catalog = JSON.parse(contactForm.dataset.productNames || "{}");
+  if (Object.hasOwn(catalog, requestKey)) {
+    const label = catalog[requestKey];
+    PRODUCT_REQUESTS[requestKey] = isEnglishContact
+      ? "Price request: " + label + "\nQuantity:\nDestination:"
+      : "Demande de prix : " + label + "\nQuantité :\nDestination :";
+  }
+  const isProduct = Object.hasOwn(PRODUCT_REQUESTS, requestKey);
+  const category = isProduct ? "import-export"
+    : (Object.hasOwn(aliases, requestKey) ? aliases[requestKey] : requestKey);
+  const requestedOption = Array.from(needField.options).find(option => option.dataset.need === category);
+  if (requestedOption) {
+    requestedOption.selected = true;
+  }
+  if (isProduct && messageField instanceof HTMLTextAreaElement && !messageField.value) {
     messageField.value = PRODUCT_REQUESTS[requestKey];
   }
 
+  // Seul le code public du produit ou du secteur passe dans le lien de langue.
+  const switchLanguage = document.querySelector("a.language-link");
+  function syncLanguageLink() {
+    if (!switchLanguage) {
+      return;
+    }
+    const selected = needField.selectedOptions[0]?.dataset.need;
+    const url = new URL(switchLanguage.href);
+    url.search = "";
+    url.hash = "";
+    if (selected) {
+      const product = isProduct && selected === "import-export";
+      const frKeys = { fishing: "peche", construction: "btp", mining: "mines", "agro-industry": "agro-industrie" };
+      const food = selected === "agro-industry" && ["agroalimentaire", "agri-food"].includes(requestKey);
+      const key = food
+        ? (isEnglishContact ? "agroalimentaire" : "agri-food")
+        : (isEnglishContact ? (frKeys[selected] || selected) : selected);
+      url.searchParams.set(isEnglishContact ? "besoin" : "need", product ? requestKey : key);
+      url.hash = "formulaire";
+    }
+    switchLanguage.href = url.href;
+  }
+  needField.addEventListener("change", syncLanguageLink);
+  syncLanguageLink();
   syncWhatsApp();
 }
 
@@ -741,7 +848,7 @@ if (contactForm) {
 const toTop = document.createElement("button");
 toTop.type = "button";
 toTop.className = "to-top";
-toTop.setAttribute("aria-label", "Revenir en haut de la page");
+toTop.setAttribute("aria-label", isEnglishPage ? "Back to top" : "Revenir en haut de la page");
 toTop.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>';
 document.body.append(toTop);
 

@@ -25,86 +25,6 @@ function realisation_statuses(): array
     ];
 }
 
-function realisation_text_length(string $value): int
-{
-    return function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
-}
-
-function list_realisations(?string $status = null, int $limit = 30): array
-{
-    $limit = max(1, min($limit, 100));
-    $sql = 'SELECT * FROM realisations';
-    $params = [];
-
-    if ($status !== null) {
-        $sql .= ' WHERE status = :status';
-        $params['status'] = $status;
-    }
-
-    $sql .= ' ORDER BY is_featured DESC, COALESCE(published_at, created_at) DESC, id DESC LIMIT ' . $limit;
-
-    $statement = db()->prepare($sql);
-    $statement->execute($params);
-
-    return $statement->fetchAll();
-}
-
-function count_realisations_by_status(): array
-{
-    $statement = db()->query('SELECT status, COUNT(*) AS total FROM realisations GROUP BY status');
-    $counts = [
-        'draft' => 0,
-        'published' => 0,
-        'archived' => 0,
-    ];
-
-    foreach ($statement->fetchAll() as $row) {
-        $counts[(string) $row['status']] = (int) $row['total'];
-    }
-
-    return $counts;
-}
-
-function find_realisation(int $id): ?array
-{
-    $statement = db()->prepare('SELECT * FROM realisations WHERE id = :id LIMIT 1');
-    $statement->execute(['id' => $id]);
-    $item = $statement->fetch();
-
-    return $item === false ? null : $item;
-}
-
-function list_published_realisations(int $limit = 12): array
-{
-    $limit = max(1, min($limit, 48));
-
-    $statement = db()->prepare(
-        'SELECT * FROM realisations
-        WHERE status = :status
-        ORDER BY is_featured DESC, COALESCE(realised_at, published_at, created_at) DESC, id DESC
-        LIMIT ' . $limit
-    );
-    $statement->execute(['status' => 'published']);
-
-    return $statement->fetchAll();
-}
-
-function find_published_realisation_by_slug(string $slug): ?array
-{
-    $statement = db()->prepare(
-        'SELECT * FROM realisations
-        WHERE slug = :slug AND status = :status
-        LIMIT 1'
-    );
-    $statement->execute([
-        'slug' => $slug,
-        'status' => 'published',
-    ]);
-    $item = $statement->fetch();
-
-    return $item === false ? null : $item;
-}
-
 function realisation_slugify(string $value): string
 {
     $value = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value) ?: $value;
@@ -117,7 +37,7 @@ function realisation_slugify(string $value): string
 
 function realisation_unique_slug(string $baseSlug, ?int $ignoreId = null): string
 {
-    $slug = realisation_slugify($baseSlug);
+    $slug = substr(realisation_slugify($baseSlug), 0, 180);
     $candidate = $slug;
     $index = 2;
 
@@ -146,158 +66,206 @@ function realisation_slug_exists(string $slug, ?int $ignoreId = null): bool
     return $statement->fetch() !== false;
 }
 
-function realisation_validate(array $input): array
+
+function publication_kinds(bool $en = false): array
 {
-    $errors = [];
-    $sectors = array_keys(realisation_sectors());
-    $statuses = array_keys(realisation_statuses());
+    return ['project' => $en ? 'Project' : 'Réalisation', 'article' => 'Article'];
+}
 
-    $title = trim((string) ($input['title'] ?? ''));
-    $sector = trim((string) ($input['sector'] ?? 'corporate'));
-    $summary = trim((string) ($input['summary'] ?? ''));
-    $body = trim((string) ($input['body'] ?? ''));
-    $clientPartner = trim((string) ($input['client_partner'] ?? ''));
-    $location = trim((string) ($input['location'] ?? ''));
-    $realisedAt = trim((string) ($input['realised_at'] ?? ''));
-    $coverImage = trim((string) ($input['cover_image'] ?? ''));
-    $coverAlt = trim((string) ($input['cover_alt'] ?? ''));
-    $status = trim((string) ($input['status'] ?? 'draft'));
-    $isFeatured = isset($input['is_featured']) && (string) $input['is_featured'] === '1' ? 1 : 0;
+function publication_join(): string
+{
+    return ' FROM realisations r LEFT JOIN publication_details d ON d.realisation_id = r.id ';
+}
 
-    if ($title === '') {
-        $errors['title'] = 'Le titre est obligatoire.';
-    } elseif (realisation_text_length($title) > 180) {
-        $errors['title'] = 'Le titre ne doit pas dépasser 180 caractères.';
+function publication_columns(): string
+{
+    return "r.*, COALESCE(d.kind,'project') kind, d.title_en, d.summary_en, d.body_en,
+        d.cover_alt_en, d.publish_at, COALESCE(d.revision,0) revision";
+}
+
+function publication_public(): string
+{
+    return "r.status = 'published' AND (d.publish_at IS NULL OR d.publish_at <= UTC_TIMESTAMP())";
+}
+
+function publication_state(array $item): string
+{
+    if ($item['status'] === 'published' && !empty($item['publish_at']) && $item['publish_at'] > gmdate('Y-m-d H:i:s')) {
+        return 'scheduled';
     }
+    return $item['status'];
+}
 
-    if (!in_array($sector, $sectors, true)) {
-        $errors['sector'] = 'Secteur invalide.';
+function publication_list(bool $public, array $filters, int $size, bool $home = false): array
+{
+    $where = ['1=1'];
+    $params = [];
+    $status = $filters['status'] ?? '';
+    if ($public || $status === 'published') {
+        $where[] = publication_public();
+    } elseif ($status === 'scheduled') {
+        $where[] = "r.status = 'published' AND d.publish_at > UTC_TIMESTAMP()";
+    } elseif (isset(realisation_statuses()[$status])) {
+        $where[] = 'r.status = ?';
+        $params[] = $status;
     }
-
-    if ($summary === '') {
-        $errors['summary'] = 'Le résumé est obligatoire.';
-    } elseif (realisation_text_length($summary) > 320) {
-        $errors['summary'] = 'Le résumé ne doit pas dépasser 320 caractères.';
+    if (isset(publication_kinds()[$filters['kind'] ?? ''])) {
+        $where[] = "COALESCE(d.kind,'project') = ?";
+        $params[] = $filters['kind'];
     }
-
-    if ($body === '') {
-        $errors['body'] = 'Le contenu est obligatoire.';
+    if (!$public && ($filters['q'] ?? '') !== '') {
+        $where[] = "LOCATE(?, CONCAT_WS(' ',r.title, r.summary, r.location, r.client_partner, d.title_en)) > 0";
+        $params[] = $filters['q'];
     }
-
-    if ($clientPartner !== '' && realisation_text_length($clientPartner) > 180) {
-        $errors['client_partner'] = 'Le client ou partenaire ne doit pas dépasser 180 caractères.';
+    $from = publication_join() . ' WHERE ' . implode(' AND ', $where);
+    $total = 0;
+    $page = 1;
+    if (!$home) {
+        $query = db()->prepare('SELECT COUNT(*)' . $from);
+        $query->execute($params);
+        $total = (int) $query->fetchColumn();
+        $page = current_page($total, $size);
     }
+    $order = $public ? 'r.is_featured DESC, COALESCE(d.publish_at,r.published_at,r.created_at)' : 'r.updated_at';
+    $query = db()->prepare('SELECT ' . publication_columns() . $from . " ORDER BY $order DESC, r.id DESC LIMIT " . (int) $size . ' OFFSET ' . (($page-1)*$size));
+    $query->execute($params);
+    $items = $query->fetchAll();
+    return compact('items', 'page', 'total');
+}
 
-    if ($realisedAt !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $realisedAt)) {
-        $errors['realised_at'] = 'La date doit être au format AAAA-MM-JJ.';
+function find_realisation(int $id, bool $lock = false): ?array
+{
+    $q = db()->prepare('SELECT ' . publication_columns() . publication_join() . ' WHERE r.id = ?' . ($lock ? ' FOR UPDATE' : ''));
+    $q->execute([$id]);
+    return $q->fetch() ?: null;
+}
+
+function find_published_realisation_by_slug(string $slug): ?array
+{
+    $q = db()->prepare('SELECT ' . publication_columns() . publication_join() . ' WHERE r.slug = ? AND ' . publication_public());
+    $q->execute([$slug]);
+    return $q->fetch() ?: null;
+}
+
+function count_realisations_by_status(): array
+{
+    $sql = "SELECT CASE WHEN r.status='published' AND d.publish_at > UTC_TIMESTAMP()
+        THEN 'scheduled' ELSE r.status END state, COUNT(*) n" . publication_join() . ' GROUP BY state';
+    return db()->query($sql)->fetchAll(PDO::FETCH_KEY_PAIR);
+}
+
+// Une ancienne couverture peut encore être partagée ou utilisée dans le catalogue.
+function available_covers(): array
+{
+    $files = glob(project_path('uploads/realisations/*')) ?: [];
+    rsort($files);
+    $covers = [];
+    foreach ($files as $file) {
+        $base = basename($file);
+        if (is_file($file) && preg_match('/^[0-9]{8}-[0-9]{6}-[a-f0-9]{12}\\.(jpg|png|webp)$/D',$base)) {
+            $covers[]='uploads/realisations/'.$base;
+        }
     }
+    return $covers;
+}
 
-    if (!in_array($status, $statuses, true)) {
-        $errors['status'] = 'Statut invalide.';
-    }
-
-    return [
-        'errors' => $errors,
-        'data' => [
-            'title' => $title,
-            'sector' => $sector,
-            'summary' => $summary,
-            'body' => $body,
-            'client_partner' => $clientPartner === '' ? null : $clientPartner,
-            'location' => $location === '' ? null : $location,
-            'realised_at' => $realisedAt === '' ? null : $realisedAt,
-            'cover_image' => $coverImage === '' ? null : $coverImage,
-            'cover_alt' => $coverAlt === '' ? null : $coverAlt,
-            'status' => $status,
-            'is_featured' => $isFeatured,
-        ],
+function publication_input(array $input, array $original, array &$errors): array
+{
+    $data = [];
+    $labels = [
+        'title' => ['Titre',180], 'summary' => ['Résumé',320], 'body' => ['Contenu',15000],
+        'title_en' => ['Titre anglais',180], 'summary_en' => ['Résumé anglais',320],
+        'body_en' => ['Contenu anglais',15000], 'client_partner' => ['Partenaire',180],
+        'location' => ['Lieu',160], 'cover_alt' => ['Description de l’image',255],
+        'cover_alt_en' => ['Description anglaise',255],
     ];
+    foreach ($labels as $key => [$label,$limit]) {
+        $data[$key] = input_text($input, $key);
+        if (text_length($data[$key]) > $limit) {
+            $errors[$key] = "$label • $limit caractères maximum.";
+        }
+    }
+    foreach (['title','summary','body'] as $key) {
+        if ($data[$key] === '') {
+            $errors[$key] = $labels[$key][0] . ' obligatoire.';
+        }
+    }
+    $english = array_filter([$data['title_en'], $data['summary_en'], $data['body_en']], 'strlen');
+    if ($english && count($english) !== 3) {
+        $errors['english'] = 'Complétez le titre, le résumé et le texte anglais, ou laissez les trois champs vides.';
+    }
+    foreach (['kind'=>publication_kinds(), 'sector'=>realisation_sectors(), 'status'=>realisation_statuses()] as $key=>$choices) {
+        $data[$key] = input_text($input, $key);
+        if (!isset($choices[$data[$key]])) {
+            $errors[$key] = 'Choix non valide. Vérifiez le type, le secteur et le statut.';
+        }
+    }
+    $data['realised_at'] = input_text($input, 'realised_at');
+    if ($data['kind'] === 'article') {
+        $data['client_partner'] = $data['location'] = $data['realised_at'] = '';
+    }
+    $data['publish_at'] = input_text($input,'publish_at');
+    foreach (['realised_at'=>'Y-m-d','publish_at'=>'Y-m-d\TH:i'] as $key=>$format) {
+        $v = $data[$key];
+        if ($v === '') {
+            $data[$key] = null;
+            continue;
+        }
+        $date = DateTimeImmutable::createFromFormat('!'.$format, $v, new DateTimeZone('UTC'));
+        if (!$date || $date->format($format) !== $v || (int)$date->format('Y') < 1000) {
+            $errors[$key] = 'Vérifiez la date saisie.';
+        } else {
+            $data[$key] = $date->format($key === 'realised_at' ? 'Y-m-d' : 'Y-m-d H:i:s');
+        }
+    }
+    $data['cover_image'] = isset($input['remove_cover']) ? null : ($original['cover_image'] ?? null);
+    $selected = input_text($input,'library_cover');
+    if ($selected !== '' && !isset($input['remove_cover'])) {
+        if (in_array($selected, available_covers(),true)) $data['cover_image'] = $selected;
+        else $errors['cover_image'] = 'Cette image n’est plus disponible.';
+    }
+    $data['is_featured'] = isset($input['is_featured']) ? 1 : 0;
+    return $data;
 }
 
-function create_realisation(array $data): int
+// Le titre peut changer, mais jamais le lien déjà partagé.
+function save_publication(array $data, int $id, int $revision): int
 {
-    $slug = realisation_unique_slug((string) $data['title']);
-    $publishedAt = $data['status'] === 'published' ? date('Y-m-d H:i:s') : null;
-
-    $statement = db()->prepare(
-        'INSERT INTO realisations
-        (title, slug, sector, summary, body, client_partner, location, realised_at, cover_image, cover_alt, is_featured, status, published_at)
-        VALUES
-        (:title, :slug, :sector, :summary, :body, :client_partner, :location, :realised_at, :cover_image, :cover_alt, :is_featured, :status, :published_at)'
-    );
-
-    $statement->execute([
-        'title' => $data['title'],
-        'slug' => $slug,
-        'sector' => $data['sector'],
-        'summary' => $data['summary'],
-        'body' => $data['body'],
-        'client_partner' => $data['client_partner'],
-        'location' => $data['location'],
-        'realised_at' => $data['realised_at'],
-        'cover_image' => $data['cover_image'],
-        'cover_alt' => $data['cover_alt'],
-        'is_featured' => $data['is_featured'],
-        'status' => $data['status'],
-        'published_at' => $publishedAt,
-    ]);
-
-    return (int) db()->lastInsertId();
-}
-
-function update_realisation(int $id, array $data): void
-{
-    $current = find_realisation($id);
-    if ($current === null) {
-        throw new RuntimeException('Réalisation introuvable.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $old = $id ? find_realisation($id, true) : null;
+        if ($id && (!$old || (int)$old['revision'] !== $revision)) {
+            throw new DomainException('Cette fiche a changé. Rechargez-la avant d’enregistrer.');
+        }
+        $published = $data['status'] === 'published'
+            ? ($data['publish_at'] ?? ($old['published_at'] ?? gmdate('Y-m-d H:i:s'))) : null;
+        if ($old && !empty($old['publish_at']) && !$data['publish_at'] && $published) {
+            $published = gmdate('Y-m-d H:i:s');
+        }
+        $values = [$data['title'], $data['sector'], $data['summary'], $data['body'], $data['client_partner'],
+            $data['location'], $data['realised_at'], $data['cover_image'], $data['cover_alt'], $data['is_featured'],
+            $data['status'], $published];
+        $fields = 'title=?, sector=?, summary=?, body=?, client_partner=?, location=?, realised_at=?,
+            cover_image=?, cover_alt=?, is_featured=?, status=?, published_at=?';
+        if ($old) {
+            $pdo->prepare("UPDATE realisations SET $fields, updated_at=UTC_TIMESTAMP() WHERE id=?")
+                ->execute(array_merge($values, [$id]));
+        } else {
+            $pdo->prepare("INSERT INTO realisations SET $fields, slug=?, created_at=UTC_TIMESTAMP(), updated_at=UTC_TIMESTAMP()")
+                ->execute(array_merge($values, [realisation_unique_slug($data['title'])]));
+            $id = (int) $pdo->lastInsertId();
+        }
+        $details = 'kind=?, title_en=?, summary_en=?, body_en=?, cover_alt_en=?, publish_at=?';
+        $sql = $old && $revision
+            ? "UPDATE publication_details SET $details, revision=revision+1 WHERE realisation_id=?"
+            : "INSERT INTO publication_details SET $details, realisation_id=?";
+        $pdo->prepare($sql)->execute([$data['kind'], $data['title_en'], $data['summary_en'],
+            $data['body_en'], $data['cover_alt_en'], $data['publish_at'], $id]);
+        $pdo->commit();
+        return $id;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
     }
-
-    $publishedAt = $current['published_at'];
-    if ($data['status'] === 'published' && $publishedAt === null) {
-        $publishedAt = date('Y-m-d H:i:s');
-    }
-    if ($data['status'] !== 'published') {
-        $publishedAt = null;
-    }
-
-    $statement = db()->prepare(
-        'UPDATE realisations SET
-          title = :title,
-          slug = :slug,
-          sector = :sector,
-          summary = :summary,
-          body = :body,
-          client_partner = :client_partner,
-          location = :location,
-          realised_at = :realised_at,
-          cover_image = :cover_image,
-          cover_alt = :cover_alt,
-          is_featured = :is_featured,
-          status = :status,
-          published_at = :published_at
-        WHERE id = :id'
-    );
-
-    $statement->execute([
-        'id' => $id,
-        'title' => $data['title'],
-        'slug' => realisation_unique_slug((string) $data['title'], $id),
-        'sector' => $data['sector'],
-        'summary' => $data['summary'],
-        'body' => $data['body'],
-        'client_partner' => $data['client_partner'],
-        'location' => $data['location'],
-        'realised_at' => $data['realised_at'],
-        'cover_image' => $data['cover_image'],
-        'cover_alt' => $data['cover_alt'],
-        'is_featured' => $data['is_featured'],
-        'status' => $data['status'],
-        'published_at' => $publishedAt,
-    ]);
-}
-
-function delete_realisation(int $id): void
-{
-    $statement = db()->prepare('DELETE FROM realisations WHERE id = :id');
-    $statement->execute(['id' => $id]);
 }

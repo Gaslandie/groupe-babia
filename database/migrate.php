@@ -44,18 +44,28 @@ foreach ($migrationFiles as $path) {
         exit(1);
     }
 
-    $pdo->beginTransaction();
+    // MySQL et MariaDB valident une instruction DDL implicitement.
+    // Les anciennes installations manuelles peuvent déjà avoir ces colonnes.
+    $legacy = [
+        '002_add_realisation_client_partner.sql' => ['realisations', 'client_partner'],
+        '004_contact_messages_archived_at.sql' => ['contact_messages', 'archived_at'],
+    ];
     try {
-        $pdo->exec($sql);
-        $insert = $pdo->prepare('INSERT INTO schema_migrations (migration) VALUES (:migration)');
-        $insert->execute(['migration' => $name]);
-        $pdo->commit();
+        $exists = false;
+        if (isset($legacy[$name])) {
+            $check = $pdo->prepare('SELECT 1 FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?');
+            $check->execute($legacy[$name]);
+            $exists = (bool) $check->fetchColumn();
+        }
+        if (!$exists) {
+            $pdo->exec($sql);
+        }
+        $pdo->prepare('INSERT INTO schema_migrations (migration) VALUES (?)')->execute([$name]);
         echo "OK   {$name}\n";
     } catch (Throwable $exception) {
-        $pdo->rollBack();
-        fwrite(STDERR, "ERREUR {$name}: " . $exception->getMessage() . "\n");
+        fwrite(STDERR, "ERREUR {$name}: " . $exception->getMessage() . PHP_EOL);
         exit(1);
     }
 }
-
-echo "Migrations terminees.\n";
+echo "Migrations terminées." . PHP_EOL;

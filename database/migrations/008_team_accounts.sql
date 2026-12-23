@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS team_accounts (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(100) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('editor','manager') NOT NULL DEFAULT 'editor',
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  revision INT UNSIGNED NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

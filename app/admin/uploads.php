@@ -46,6 +46,12 @@ function admin_handle_realisation_upload(string $fieldName, array &$errors): ?st
         return null;
     }
 
+    $image = @getimagesize($tmpName);
+    if (!$image || ($image['mime'] ?? '') !== $mimeType || $image[0] < 1 || $image[1] < 1 || $image[0] * $image[1] > 60000000) {
+        $errors['cover_image'] = 'Image illisible. Vérifiez le fichier avant de le renvoyer.';
+        return null;
+    }
+
     $directory = project_path('uploads/realisations');
     if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
         $errors['cover_image'] = 'Impossible de créer le dossier des images.';

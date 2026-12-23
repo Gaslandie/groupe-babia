@@ -23,7 +23,12 @@ foreach ($pages as $page) {
         ? sprintf('<?php http_response_code(%d); ?>', (int) $page['status_code']) . "\n"
         : '';
 
-    write_file($directory . DIRECTORY_SEPARATOR . $page['file'], $statusPrefix . $html);
+    $php = $statusPrefix . $html;
+    if (!isset($page['status_code'])) {
+        $php = "<?php\nrequire_once dirname(__DIR__) . '/app/render.php';\n"
+            . "render_static_page('en/" . $page['file'] . "');\n";
+    }
+    write_file($directory . DIRECTORY_SEPARATOR . $page['file'], $php);
     echo 'Generated en/' . $page['file'] . PHP_EOL;
 
     $previewFile = preg_replace('/\.php$/', '.html', (string) $page['file']);
