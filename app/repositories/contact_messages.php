@@ -147,11 +147,21 @@ function list_contact_messages(string $status, string $search, int $size): array
     $stmt->execute($params);
     $total = (int)$stmt->fetchColumn();
     $page = current_page($total,$size);
-    $stmt = db()->prepare('SELECT m.id,m.status,m.created_at,m.name,m.company,m.phone,m.email,m.message,
-        m.destination,m.timeline,m.need,m.archived_at,n.result'.$from.
+    // Les DATETIME existants sont en heure locale MySQL. Convertir à la lecture
+    // pour respecter le fuseau de chaque date sans modifier les messages.
+    $stmt = db()->prepare('SELECT m.id,m.status,UNIX_TIMESTAMP(m.created_at) AS created_at,
+        m.name,m.company,m.phone,m.email,m.message,m.destination,m.timeline,m.need,
+        UNIX_TIMESTAMP(m.archived_at) AS archived_at,n.result'.$from.
         ' ORDER BY m.created_at DESC,m.id DESC LIMIT '.$size.' OFFSET '.(($page-1)*$size));
     $stmt->execute($params);
     $items = $stmt->fetchAll();
+    foreach ($items as $i => $item) {
+        foreach (['created_at', 'archived_at'] as $field) {
+            if ($item[$field] !== null) {
+                $items[$i][$field] = gmdate('d/m/Y à H:i:s', (int) $item[$field]);
+            }
+        }
+    }
     return compact('total','page','items');
 }
 

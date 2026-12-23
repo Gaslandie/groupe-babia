@@ -42,6 +42,7 @@ admin_shell_start('Messages'); ?>
 <a href="/contact.php" class="button secondary">Voir le formulaire</a></header>
 <?php notices($errors,$_SESSION['feedback']??''); unset($_SESSION['feedback']); ?>
 <p>Chaque demande apparaît ici, même en cas d’échec de la notification. L’acceptation par le serveur ne garantit pas la réception dans la boîte.</p>
+<p class="muted">Les dates de réception et d’archivage sont affichées à l’heure de Conakry.</p>
 <?php if (is_site_owner()): ?>
 <p class="muted">Destinataire configuré pour les notifications : <?= e(contact_recipient_email()) ?></p>
 <?php endif; ?>

@@ -252,7 +252,7 @@ function save_publication(array $data, int $id, int $revision): int
             $pdo->prepare("UPDATE realisations SET $fields, updated_at=UTC_TIMESTAMP() WHERE id=?")
                 ->execute(array_merge($values, [$id]));
         } else {
-            $pdo->prepare("INSERT INTO realisations SET $fields, slug=?")
+            $pdo->prepare("INSERT INTO realisations SET $fields, slug=?, created_at=UTC_TIMESTAMP(), updated_at=UTC_TIMESTAMP()")
                 ->execute(array_merge($values, [realisation_unique_slug($data['title'])]));
             $id = (int) $pdo->lastInsertId();
         }
